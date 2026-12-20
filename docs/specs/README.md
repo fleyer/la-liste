@@ -1,0 +1,25 @@
+# Liste de courses — Specs
+
+Application web de liste de courses partagée.
+
+**Stack** : Vue 3 (Composition API, `<script setup>`) + TypeScript + Vite · Pinia · Supabase (Postgres, Auth, Realtime) · hébergement GitHub Pages. Uniquement des offres gratuites.
+
+## Index des specs
+
+| # | Spec | Résumé |
+|---|------|--------|
+| 01 | [Socle projet](01-project-setup.md) | Vite/Vue/TS, structure, config env |
+| 02 | [Base de données](02-database.md) | Schéma SQL, RLS, RPC |
+| 03 | [Authentification](03-auth.md) | OAuth Google via Supabase |
+| 04 | [Listes](04-lists.md) | CRUD des listes de courses |
+| 05 | [Articles](05-items.md) | Ajout, coche, suppression |
+| 06 | [Groupes / recettes](06-groups.md) | Regrouper des articles |
+| 07 | [Filtre « à acheter »](07-filter.md) | Masquer ce qui est déjà pris |
+| 08 | [Partage](08-sharing.md) | Lien/code d'invitation, membres |
+| 09 | [Temps réel](09-realtime.md) | Synchro live entre utilisateurs |
+| 10 | [Déploiement](10-deployment.md) | GitHub Pages + guide Supabase/Google |
+
+## Principes
+- Mobile first (usage en magasin), un seul écran principal par liste.
+- Aucune donnée sensible côté client : toute la sécurité repose sur la RLS Postgres ; seule la clé `anon` est exposée.
+- Un commit par spec implémentée.
