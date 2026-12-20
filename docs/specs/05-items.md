@@ -10,3 +10,6 @@
 
 ## Critères d'acceptation
 - Cocher/décocher est instantané côté UI et persisté ; en cas d'erreur, rollback et message.
+
+## Compteur d'articles
+Le statut « N à prendre sur M » s'affiche sur la **même ligne que le nom de la liste**, aligné à droite (`justify-end`). Sur écran étroit, la ligne peut passer à la ligne suivante tout en restant alignée à droite.

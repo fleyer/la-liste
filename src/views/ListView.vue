@@ -70,9 +70,9 @@ function purge() {
         </form>
         <button v-if="!renaming" aria-label="Partager la liste" data-testid="open-share" @click="showShare = !showShare">👥</button>
         <button v-if="!renaming" aria-label="Renommer la liste" data-testid="rename" @click="startRename">✏️</button>
+        <span class="muted stats" data-testid="stats">{{ d.stats.remaining }} à prendre sur {{ d.stats.total }}</span>
       </div>
       <SharePanel v-if="showShare" ref="share" :list="d.list" @code-changed="(c) => d.list && (d.list = { ...d.list, invite_code: c })" />
-      <p class="muted" data-testid="stats">{{ d.stats.remaining }} à prendre sur {{ d.stats.total }}</p>
 
       <div class="seg" role="group" aria-label="Affichage">
         <button :class="{ on: d.filter === 'all' }" :aria-pressed="d.filter === 'all'" data-testid="filter-all" @click="d.setFilter('all')">Tout</button>

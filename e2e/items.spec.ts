@@ -39,3 +39,14 @@ test('supprimer les cochés', async ({ page }) => {
   await expect(page.getByTestId('item')).toHaveCount(1)
   await expect(page.getByTestId('item')).toContainText('B')
 })
+
+test('le compteur est sur la ligne du titre, aligné à droite', async ({ page }) => {
+  const title = await page.getByTestId('list-title').boundingBox()
+  const stats = await page.getByTestId('stats').boundingBox()
+  expect(title && stats).toBeTruthy()
+  // même ligne (centres verticaux proches) et compteur à droite du titre, collé au bord droit du conteneur
+  expect(Math.abs((stats!.y + stats!.height / 2) - (title!.y + title!.height / 2))).toBeLessThan(title!.height)
+  expect(stats!.x).toBeGreaterThan(title!.x + title!.width)
+  const row = await page.locator('.title-row').boundingBox()
+  expect(Math.abs((row!.x + row!.width) - (stats!.x + stats!.width))).toBeLessThan(2)
+})
