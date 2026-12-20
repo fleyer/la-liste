@@ -1,6 +1,26 @@
 import { createRouter, createWebHashHistory } from 'vue-router'
+import { useAuth } from '@/stores/auth'
 
 export const router = createRouter({
   history: createWebHashHistory(),
-  routes: [{ path: '/', component: { template: '<p>Liste de courses</p>' } }],
+  routes: [
+    { path: '/login', component: () => import('@/views/LoginView.vue'), meta: { public: true } },
+    { path: '/', component: () => import('@/views/HomeView.vue') },
+  ],
+})
+
+router.beforeEach(async (to) => {
+  const auth = useAuth()
+  await auth.init()
+  if (auth.user) {
+    // retour d'OAuth : reprendre la destination mémorisée avant la redirection Google
+    const dest = sessionStorage.getItem('post-login')
+    if (dest) {
+      sessionStorage.removeItem('post-login')
+      if (dest !== to.fullPath) return dest
+    }
+    if (to.path === '/login') return '/'
+    return
+  }
+  if (!to.meta.public) return { path: '/login', query: { redirect: to.fullPath } }
 })
