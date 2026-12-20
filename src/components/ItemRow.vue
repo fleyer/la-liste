@@ -2,7 +2,7 @@
 import { ref } from 'vue'
 import type { Group, Item } from '@/lib/types'
 
-const props = defineProps<{ item: Item; groups: Group[] }>()
+const props = defineProps<{ item: Item; groups: Group[]; groupLabel?: string | null }>()
 const emit = defineEmits<{
   toggle: []
   save: [patch: { name: string; quantity: string | null; group_id: string | null }]
@@ -24,6 +24,7 @@ function save() {
         <input type="checkbox" :checked="item.checked" data-testid="item-check" @change="emit('toggle')" />
         <span class="name" data-testid="item-name">{{ item.name }}</span>
         <span v-if="item.quantity" class="qty muted">{{ item.quantity }}</span>
+        <small v-if="groupLabel" class="tag muted" data-testid="item-group">{{ groupLabel }}</small>
       </label>
       <button :aria-label="`Modifier ${item.name}`" data-testid="item-edit" @click="edit">✏️</button>
       <button :aria-label="`Supprimer ${item.name}`" data-testid="item-delete" @click="emit('remove')">✕</button>

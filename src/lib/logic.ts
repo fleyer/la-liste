@@ -40,6 +40,13 @@ export function buildSections(groups: Group[], items: Item[], filter: Filter, qu
   return sections.filter((s) => s.group !== null || s.total > 0)
 }
 
+/** Vue « dégroupée » : une seule section plate, ordre des groupes conservé. */
+export function flattenSections(sections: Section[]): Section[] {
+  const items = sections.flatMap((s) => s.items)
+  if (!items.length) return []
+  return [{ group: null, items, done: sections.reduce((n, s) => n + s.done, 0), total: sections.reduce((n, s) => n + s.total, 0) }]
+}
+
 export function counts(items: Item[]) {
   const total = items.length
   const done = items.filter((i) => i.checked).length

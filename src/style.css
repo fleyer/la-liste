@@ -59,3 +59,6 @@ input, select { font: inherit; border: 1px solid var(--border); border-radius: 8
 .code { text-align:center; font-size:1.6rem; letter-spacing:.5rem; }
 .center-row { justify-content:center; }
 button:disabled { opacity:.5; cursor:not-allowed; }
+.seg-wrap { display:flex; gap:.5rem; align-items:center; }
+.group-toggle { margin-left:.5rem; border:0; border-left:1px solid var(--border); }
+.tag { font-size:.72rem; background:var(--bg); padding:.05rem .4rem; border-radius:99px; }

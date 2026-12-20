@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildSections, counts, inviteLink, isAllDone } from '@/lib/logic'
+import { buildSections, counts, flattenSections, inviteLink, isAllDone } from '@/lib/logic'
 import type { Group, Item } from '@/lib/types'
 
 const g = (id: string, position = 0): Group => ({ id, list_id: 'l', name: id, position, created_at: '2024-01-0' + (position + 1) })
@@ -50,5 +50,22 @@ describe('helpers', () => {
   })
   it('inviteLink retire hash existant', () => {
     expect(inviteLink('https://x.github.io/app/#/list/1', 'abc')).toBe('https://x.github.io/app/#/join/abc')
+  })
+})
+
+describe('flattenSections', () => {
+  const groups = [g('A', 0), g('B', 1)]
+  const items = [mk('1', 'A'), mk('22', 'A', true), mk('333', 'B'), mk('4444', null)]
+
+  it('aplatit en une seule section, ordre des groupes conservé, compteurs cumulés', () => {
+    const flat = flattenSections(buildSections(groups, items, 'todo'))
+    expect(flat).toHaveLength(1)
+    expect(flat[0].group).toBeNull()
+    expect(flat[0].items.map((i) => i.id)).toEqual(['1', '333', '4444'])
+    expect(flat[0].total).toBe(4)
+    expect(flat[0].done).toBe(1)
+  })
+  it('rien à afficher → aucune section', () => {
+    expect(flattenSections(buildSections(groups, [mk('1', 'A', true)], 'todo'))).toEqual([])
   })
 })

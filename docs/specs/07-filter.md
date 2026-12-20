@@ -8,3 +8,13 @@
 
 ## Critères d'acceptation
 - Cocher un article en mode « À acheter » le fait disparaître immédiatement.
+
+## Mode « courses » (vue « À acheter »)
+Cette vue sert en magasin : elle doit rester épurée.
+- **Pas de formulaire d'ajout** : en mode « À acheter », on masque le champ d'ajout d'article, le formulaire de création de groupe et les boutons « + » d'ajout dans un groupe. Ils restent disponibles en mode « Tout ».
+- **Bouton bascule « Grouper / Dégrouper »**, visible uniquement en mode « À acheter » :
+  - *Groupé* (défaut) : articles sous leurs groupes/recettes, comme en mode « Tout ».
+  - *Dégroupé* : une seule liste plate des articles à acheter (ordre des groupes conservé), sans en-têtes de groupe ; le nom du groupe est affiché en petit sous chaque article pour garder le contexte.
+- Le choix est mémorisé par liste (localStorage), comme le filtre.
+- La recherche (spec 12) reste disponible dans les deux cas.
+- Tests : unitaire sur l'aplatissement des sections ; e2e sur le masquage des formulaires, le bouton bascule, la persistance.

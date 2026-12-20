@@ -1,0 +1,70 @@
+import { expect, test, type Page } from '@playwright/test'
+import { addItem, createList, login } from './helpers'
+
+async function setup(page: Page) {
+  await login(page); await createList(page, 'Courses')
+  await page.getByTestId('group-name').fill('Lasagnes')
+  await page.getByTestId('group-add').click()
+  const g = page.getByTestId('group').filter({ hasText: 'Lasagnes' })
+  await g.getByTestId('group-add-item').click()
+  await g.getByTestId('group-item-name').fill('Pâtes')
+  await g.getByTestId('group-item-submit').click()
+  await addItem(page, 'Lait')
+}
+
+test('en vue « À acheter », aucun formulaire d\'ajout ; ils reviennent en vue « Tout »', async ({ page }) => {
+  await setup(page)
+  await expect(page.getByTestId('add-name')).toBeVisible()
+  await expect(page.getByTestId('group-name')).toBeVisible()
+  await page.getByTestId('filter-todo').click()
+  await expect(page.getByTestId('add-name')).toHaveCount(0)
+  await expect(page.getByTestId('add-submit')).toHaveCount(0)
+  await expect(page.getByTestId('group-name')).toHaveCount(0)
+  await expect(page.getByTestId('group-add-item')).toHaveCount(0)
+  await page.getByTestId('filter-all').click()
+  await expect(page.getByTestId('add-name')).toBeVisible()
+  await expect(page.getByTestId('group-add-item').first()).toBeVisible()
+})
+
+test('le bouton Grouper/Dégrouper n\'existe qu\'en vue « À acheter »', async ({ page }) => {
+  await setup(page)
+  await expect(page.getByTestId('toggle-grouped')).toHaveCount(0)
+  await page.getByTestId('filter-todo').click()
+  await expect(page.getByTestId('toggle-grouped')).toHaveText('Dégrouper')
+})
+
+test('dégrouper : liste plate sans en-têtes, avec le nom du groupe en étiquette', async ({ page }) => {
+  await setup(page)
+  await page.getByTestId('filter-todo').click()
+  await expect(page.getByTestId('group-title')).toHaveCount(2) // Lasagnes + Divers
+  await page.getByTestId('toggle-grouped').click()
+  await expect(page.getByTestId('toggle-grouped')).toHaveText('Grouper')
+  await expect(page.getByTestId('group-title')).toHaveCount(0)
+  await expect(page.getByTestId('item')).toHaveCount(2)
+  await expect(page.getByTestId('item').filter({ hasText: 'Pâtes' }).getByTestId('item-group')).toHaveText('Lasagnes')
+  await expect(page.getByTestId('item').filter({ hasText: 'Lait' }).getByTestId('item-group')).toHaveCount(0)
+  // cocher fait disparaître l'article, y compris en vue plate
+  await page.getByTestId('item').filter({ hasText: 'Pâtes' }).getByTestId('item-check').click()
+  await expect(page.getByTestId('item')).toHaveCount(1)
+  await page.getByTestId('toggle-grouped').click()
+  await expect(page.getByTestId('group-title')).toHaveCount(1)
+})
+
+test('le choix groupé/dégroupé est mémorisé par liste, la vue « Tout » reste groupée', async ({ page }) => {
+  await setup(page)
+  await page.getByTestId('filter-todo').click()
+  await page.getByTestId('toggle-grouped').click()
+  await page.reload()
+  await expect(page.getByTestId('toggle-grouped')).toHaveText('Grouper')
+  await expect(page.getByTestId('group-title')).toHaveCount(0)
+  await page.getByTestId('filter-all').click()
+  await expect(page.getByTestId('group-title').first()).toBeVisible() // en-têtes visibles en vue Tout
+})
+
+test('la recherche fonctionne en vue dégroupée', async ({ page }) => {
+  await setup(page)
+  await page.getByTestId('filter-todo').click()
+  await page.getByTestId('toggle-grouped').click()
+  await page.getByTestId('search').fill('pate')
+  await expect(page.getByTestId('item')).toHaveCount(1)
+})

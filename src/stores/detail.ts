@@ -2,7 +2,7 @@ import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { repo } from '@/lib'
 import { CATALOG } from '@/lib/catalog'
-import { buildSections, counts, isAllDone, suggest, type HistoryEntry, type Suggestion } from '@/lib/logic'
+import { buildSections, counts, flattenSections, isAllDone, suggest, type HistoryEntry, type Suggestion } from '@/lib/logic'
 import type { Filter, Group, Item, List } from '@/lib/types'
 
 export const useDetail = defineStore('detail', () => {
@@ -18,6 +18,12 @@ export const useDetail = defineStore('detail', () => {
     filter.value = f
     if (list.value) localStorage.setItem(filterKey(list.value.id), f)
   }
+  const grouped = ref(true) // vue « À acheter » : groupée ou à plat
+  const groupedKey = (id: string) => `grouped:${id}`
+  function setGrouped(v: boolean) {
+    grouped.value = v
+    if (list.value) localStorage.setItem(groupedKey(list.value.id), v ? '1' : '0')
+  }
   const query = ref('')
   const sections = computed(() => buildSections(groups.value, items.value, filter.value, query.value))
   const history = ref<HistoryEntry[]>([])
@@ -28,6 +34,9 @@ export const useDetail = defineStore('detail', () => {
     const present = items.value.filter((i) => !i.checked).map((i) => i.name)
     return suggest(input, history.value, CATALOG, present)
   }
+  const flat = computed(() => filter.value === 'todo' && !grouped.value)
+  const displaySections = computed(() => (flat.value ? flattenSections(sections.value) : sections.value))
+  const groupName = (id: string | null) => groups.value.find((g) => g.id === id)?.name ?? null
   const allDone = computed(() => isAllDone(items.value))
   const stats = computed(() => counts(items.value))
 
@@ -37,6 +46,7 @@ export const useDetail = defineStore('detail', () => {
       if (!d) { notFound.value = true; list.value = null; return }
       notFound.value = false
       filter.value = localStorage.getItem(filterKey(d.list.id)) === 'todo' ? 'todo' : 'all'
+      grouped.value = localStorage.getItem(groupedKey(d.list.id)) !== '0'
       list.value = d.list; groups.value = d.groups; items.value = d.items; error.value = ''
     } catch (e) { error.value = (e as Error).message }
     finally { loading.value = false }
@@ -114,6 +124,6 @@ export const useDetail = defineStore('detail', () => {
   }
 
   function reset() { query.value = ''; list.value = null; groups.value = []; items.value = []; loading.value = true; notFound.value = false; error.value = '' }
-  return { list, groups, items, loading, notFound, error, sections, stats, filter, setFilter, allDone,
+  return { list, groups, items, loading, notFound, error, sections, stats, filter, setFilter, allDone, grouped, setGrouped, flat, displaySections, groupName,
     query, loadHistory, suggestionsFor, load, addGroup, renameGroup, deleteGroup, checkGroup, addItem, toggle, updateItem, removeItem, setChecked, uncheckAll, removeChecked, rename, reset }
 })

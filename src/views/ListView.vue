@@ -77,34 +77,36 @@ function purge() {
       <div class="seg" role="group" aria-label="Affichage">
         <button :class="{ on: d.filter === 'all' }" :aria-pressed="d.filter === 'all'" data-testid="filter-all" @click="d.setFilter('all')">Tout</button>
         <button :class="{ on: d.filter === 'todo' }" :aria-pressed="d.filter === 'todo'" data-testid="filter-todo" @click="d.setFilter('todo')">À acheter</button>
+        <button v-if="d.filter === 'todo'" class="group-toggle" :aria-pressed="d.grouped" data-testid="toggle-grouped"
+          @click="d.setGrouped(!d.grouped)">{{ d.grouped ? 'Dégrouper' : 'Grouper' }}</button>
       </div>
 
       <input v-model="d.query" type="search" class="search" placeholder="🔍 Rechercher un article…" aria-label="Rechercher un article" data-testid="search" />
 
-      <form class="row" @submit.prevent="add">
+      <form v-if="d.filter === 'all'" class="row" @submit.prevent="add">
         <SuggestInput ref="nameInput" v-model="name" :suggestions="suggestions" placeholder="Ajouter un article…" @pick="pickSuggestion" />
         <input v-model="qty" placeholder="Qté" aria-label="Quantité" class="qty-input" data-testid="add-qty" />
         <button class="primary" data-testid="add-submit">Ajouter</button>
       </form>
       <p v-if="d.error" class="error" role="alert" data-testid="error">{{ d.error }}</p>
 
-      <form class="row" @submit.prevent="addGroup">
+      <form v-if="d.filter === 'all'" class="row" @submit.prevent="addGroup">
         <input v-model="groupName" placeholder="Nouveau groupe / recette…" aria-label="Nom du groupe" data-testid="group-name" />
         <button data-testid="group-add">Créer le groupe</button>
       </form>
 
       <p v-if="d.filter === 'todo' && d.allDone" class="done" data-testid="all-done">Tout est pris 🎉</p>
 
-      <p v-if="d.query && !d.sections.length" class="muted" data-testid="no-match">Aucun article ne correspond.</p>
+      <p v-if="d.query && !d.displaySections.length" class="muted" data-testid="no-match">Aucun article ne correspond.</p>
 
-      <section v-for="s in d.sections" :key="key(s.group)" class="group" data-testid="group">
-        <header class="group-head">
+      <section v-for="s in d.displaySections" :key="key(s.group)" class="group" data-testid="group">
+        <header v-if="!d.flat" class="group-head">
           <button class="fold" :aria-label="collapsed[key(s.group)] ? 'Déplier' : 'Replier'" data-testid="group-fold"
             @click="collapsed[key(s.group)] = !collapsed[key(s.group)]">{{ collapsed[key(s.group)] ? '▸' : '▾' }}</button>
           <h2 data-testid="group-title">{{ s.group?.name ?? 'Divers' }}</h2>
           <span class="muted" data-testid="group-progress">{{ s.done }}/{{ s.total }}</span>
           <span class="grow" />
-          <button :aria-label="`Ajouter dans ${s.group?.name ?? 'Divers'}`" data-testid="group-add-item"
+          <button v-if="d.filter === 'all'" :aria-label="`Ajouter dans ${s.group?.name ?? 'Divers'}`" data-testid="group-add-item"
             @click="addingIn = addingIn === key(s.group) ? null : key(s.group)">＋</button>
           <button v-if="s.total" :aria-label="s.done === s.total ? 'Tout décocher' : 'Tout cocher'" data-testid="group-check-all"
             @click="d.checkGroup(s.group?.id ?? null, s.done !== s.total)">{{ s.done === s.total ? '☐' : '☑' }}</button>
@@ -113,12 +115,12 @@ function purge() {
             <button class="danger" aria-label="Supprimer le groupe" data-testid="group-delete" @click="removeGroup(s.group.id, s.group.name)">🗑</button>
           </template>
         </header>
-        <form v-if="addingIn === key(s.group)" class="row" @submit.prevent="addInGroup(s.group?.id ?? null)">
+        <form v-if="d.filter === 'all' && addingIn === key(s.group)" class="row" @submit.prevent="addInGroup(s.group?.id ?? null)">
           <input v-model="inName" placeholder="Article…" aria-label="Article du groupe" data-testid="group-item-name" />
           <button class="primary" data-testid="group-item-submit">Ajouter</button>
         </form>
-        <ul v-show="!collapsed[key(s.group)]" class="items">
-          <ItemRow v-for="i in s.items" :key="i.id" :item="i" :groups="d.groups"
+        <ul v-show="d.flat || !collapsed[key(s.group)]" class="items">
+          <ItemRow v-for="i in s.items" :key="i.id" :item="i" :groups="d.groups" :group-label="d.flat ? d.groupName(i.group_id) : null"
             @toggle="d.toggle(i)" @save="(p) => d.updateItem(i.id, p)" @remove="d.removeItem(i.id)" />
         </ul>
       </section>
