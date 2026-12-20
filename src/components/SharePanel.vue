@@ -7,7 +7,7 @@ import { useAuth } from '@/stores/auth'
 import type { List, Member } from '@/lib/types'
 
 const props = defineProps<{ list: List }>()
-const emit = defineEmits<{ codeChanged: [code: string] }>()
+const emit = defineEmits<{ codeChanged: [code: string]; close: [] }>()
 const auth = useAuth(); const router = useRouter()
 const members = ref<Member[]>([])
 const msg = ref(''); const err = ref('')
@@ -43,7 +43,10 @@ defineExpose({ loadMembers })
 
 <template>
   <section class="share" data-testid="share-panel">
-    <h2>Partage</h2>
+    <header class="share-head">
+      <h2>Partage</h2>
+      <button class="close" aria-label="Fermer le partage" title="Fermer" data-testid="close-share" @click="emit('close')">✕</button>
+    </header>
     <div class="row">
       <input :value="link" readonly aria-label="Lien d'invitation" data-testid="invite-link" @focus="($event.target as HTMLInputElement).select()" />
       <button class="primary" data-testid="share" @click="share">Partager</button>

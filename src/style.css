@@ -44,7 +44,9 @@ input, select { font: inherit; border: 1px solid var(--border); border-radius: 8
 .seg button.on { background: var(--green); color:#fff; }
 .done { text-align:center; font-size:1.2rem; margin:1.5rem 0; }
 .share { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:.8rem; margin:.5rem 0; }
-.share h2 { font-size:1rem; margin:0 0 .4rem; }
+.share-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:.4rem; }
+.share h2 { font-size:1rem; margin:0; }
+.share .close { border:0; background:transparent; padding:.2rem .5rem; color:var(--muted); font-size:1rem; }
 .members { list-style:none; padding:0; margin:.6rem 0 0; }
 .members li { display:flex; align-items:center; gap:.5rem; padding:.3rem 0; }
 .members img { width:24px; height:24px; border-radius:50%; }

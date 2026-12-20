@@ -42,3 +42,15 @@ test('un membre peut quitter une liste partagée, pas la supprimer', async ({ pa
   await expect(page.getByRole('heading', { name: 'Mes listes' })).toBeVisible()
   await expect(page.getByTestId('list-card')).toHaveCount(0)
 })
+
+test('la croix ferme le panneau de partage, qu\'on peut rouvrir', async ({ page }) => {
+  await login(page)
+  await createList(page, 'Fermable')
+  await page.getByTestId('open-share').click()
+  await expect(page.getByTestId('share-panel')).toBeVisible()
+  await page.getByTestId('close-share').click()
+  await expect(page.getByTestId('share-panel')).toHaveCount(0)
+  await page.getByTestId('open-share').click()
+  await expect(page.getByTestId('share-panel')).toBeVisible()
+  await expect(page.getByTestId('member')).toHaveCount(1) // se recharge correctement à la réouverture
+})

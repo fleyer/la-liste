@@ -91,7 +91,7 @@ function removeGroup(id: string, n: string) {
         <button v-if="!renaming" aria-label="Renommer la liste" data-testid="rename" @click="startRename">✏️</button>
         <span class="muted stats" data-testid="stats">{{ d.stats.remaining }} à prendre sur {{ d.stats.total }}</span>
       </div>
-      <SharePanel v-if="showShare" ref="share" :list="d.list" @code-changed="(c) => d.list && (d.list = { ...d.list, invite_code: c })" />
+      <SharePanel v-if="showShare" ref="share" :list="d.list" @close="showShare = false" @code-changed="(c) => d.list && (d.list = { ...d.list, invite_code: c })" />
 
       <div class="seg" role="group" aria-label="Affichage">
         <button :class="{ on: d.filter === 'all' }" :aria-pressed="d.filter === 'all'" data-testid="filter-all" @click="d.setFilter('all')">Tout</button>
