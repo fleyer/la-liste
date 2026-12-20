@@ -2,6 +2,7 @@ import type { Repo } from './repo'
 import type { AppUser, Group, Item, List, ListSummary, Member } from './types'
 import { supabase } from './supabase'
 import type { User } from '@supabase/supabase-js'
+import { mapSupabaseAuthError } from './authErrors'
 
 const ok = <T>(r: { data: T | null; error: { message: string } | null }): T => {
   if (r.error) throw new Error(r.error.message)
@@ -26,6 +27,15 @@ export function createSupabaseRepo(): Repo {
       // redirectTo = URL courante sans hash (fonctionne sous /<repo>/ et en local)
       const redirectTo = location.origin + location.pathname
       none(await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo } }))
+    },
+    async requestEmailLogin(email) {
+      const emailRedirectTo = location.origin + location.pathname
+      const { error } = await supabase.auth.signInWithOtp({ email, options: { emailRedirectTo, shouldCreateUser: true } })
+      if (error) throw mapSupabaseAuthError(error)
+    },
+    async verifyEmailCode(email, code) {
+      const { error } = await supabase.auth.verifyOtp({ email, token: code, type: 'email' })
+      if (error) throw mapSupabaseAuthError(error)
     },
     async signOut() { none(await supabase.auth.signOut()) },
 

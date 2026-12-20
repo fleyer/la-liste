@@ -1,10 +1,12 @@
 import { createRouter, createWebHashHistory } from 'vue-router'
 import { useAuth } from '@/stores/auth'
+import { isMock } from '@/lib/config'
 
 export const router = createRouter({
   history: createWebHashHistory(),
   routes: [
     { path: '/login', component: () => import('@/views/LoginView.vue'), meta: { public: true } },
+    ...(isMock ? [{ path: '/auth/mock', component: () => import('@/views/MockMagicLink.vue'), meta: { public: true } }] : []),
     { path: '/', component: () => import('@/views/HomeView.vue') },
     { path: '/join/:code', component: () => import('@/views/JoinView.vue'), props: true },
     { path: '/list/:id', component: () => import('@/views/ListView.vue'), props: true },

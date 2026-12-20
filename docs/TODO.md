@@ -49,4 +49,5 @@ Détails pas à pas : [`SETUP.md`](SETUP.md). Cochez au fur et à mesure.
 - [ ] Ne jamais committer `.env`, la clé `service_role`, le Client Secret Google ni les identifiants SMTP
 
 ## Côté développement (pas pour vous)
-- Connexion par code à 6 chiffres / lien magique : **spec écrite (03), pas encore implémentée** — à me demander.
+- Connexion par code à 6 chiffres / lien : **implémentée** (spec 03). Le comportement réel avec Supabase (envoi, `verifyOtp`, messages d'erreur) reste à valider avec votre projet : voir §3 et §5.
+- TypeScript est volontairement resté en 6.0.3 : la 7.x est incompatible avec `vue-tsc` (à reprendre quand vue-tsc le supportera).

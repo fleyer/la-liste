@@ -92,3 +92,10 @@ export function suggest(
     Number(b.prefix) - Number(a.prefix) || b.freq - a.freq || Number(b.hist) - Number(a.hist) || a.s.name.localeCompare(b.s.name, 'fr'))
   return scored.slice(0, limit).map((x) => x.s)
 }
+
+export const normalizeEmail = (s: string) => s.trim().toLowerCase()
+export const isValidEmail = (s: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(normalizeEmail(s))
+
+/** Retire espaces/tirets (collage « 123 456 ») ; renvoie les chiffres saisis, max 6. */
+export const cleanCode = (s: string) => s.replace(/[\s-]/g, '').replace(/\D/g, '').slice(0, 6)
+export const isCompleteCode = (s: string) => /^\d{6}$/.test(s)
