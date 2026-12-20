@@ -1,0 +1,41 @@
+import { expect, test } from '@playwright/test'
+import { addItem, createList, login } from './helpers'
+
+test.beforeEach(async ({ page }) => {
+  await login(page)
+  await createList(page, 'Courses')
+})
+
+test('ajout, coche, décoche, compteur', async ({ page }) => {
+  await addItem(page, 'Lait', '1 L')
+  await addItem(page, 'Pain')
+  await expect(page.getByTestId('stats')).toHaveText('2 à prendre sur 2')
+  await page.getByTestId('item').filter({ hasText: 'Lait' }).getByTestId('item-check').check()
+  await expect(page.getByTestId('item').filter({ hasText: 'Lait' })).toHaveClass(/checked/)
+  await expect(page.getByTestId('stats')).toHaveText('1 à prendre sur 2')
+  await page.reload()
+  await expect(page.getByTestId('item').filter({ hasText: 'Lait' })).toHaveClass(/checked/)
+  await page.getByTestId('uncheck-all').click()
+  await expect(page.getByTestId('stats')).toHaveText('2 à prendre sur 2')
+})
+
+test('édition et suppression', async ({ page }) => {
+  await addItem(page, 'Beurre')
+  await page.getByTestId('item-edit').click()
+  await page.getByTestId('edit-name').fill('Beurre doux')
+  await page.getByTestId('edit-qty').fill('250 g')
+  await page.getByTestId('edit-save').click()
+  await expect(page.getByTestId('item')).toContainText('Beurre doux')
+  await expect(page.getByTestId('item')).toContainText('250 g')
+  await page.getByTestId('item-delete').click()
+  await expect(page.getByTestId('item')).toHaveCount(0)
+})
+
+test('supprimer les cochés', async ({ page }) => {
+  await addItem(page, 'A'); await addItem(page, 'B')
+  await page.getByTestId('item').filter({ hasText: 'A' }).getByTestId('item-check').check()
+  page.once('dialog', (d) => d.accept())
+  await page.getByTestId('remove-checked').click()
+  await expect(page.getByTestId('item')).toHaveCount(1)
+  await expect(page.getByTestId('item')).toContainText('B')
+})
