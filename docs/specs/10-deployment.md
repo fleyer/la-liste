@@ -10,9 +10,10 @@
 2. Exécuter `supabase/schema.sql`.
 3. Créer un client OAuth Google (Google Cloud Console, gratuit) ; URI de redirection = `https://<ref>.supabase.co/auth/v1/callback`.
 4. Activer le provider Google dans Supabase ; renseigner Client ID / Secret.
+4b. Activer le provider **Email** (lien magique) ; personnaliser le template « Magic Link » ; configurer un **SMTP personnalisé** gratuit pour un volume d'envoi réel (voir spec 03).
 5. Supabase → Auth → URL Configuration : Site URL = URL GitHub Pages ; ajouter `http://localhost:5173` aux Redirect URLs.
 6. Renseigner les variables dans GitHub, activer Pages (source : GitHub Actions).
 
 ## Coûts
-Supabase Free, Google Cloud OAuth (gratuit), GitHub Pages et Actions (gratuits pour dépôt public).
+Supabase Free (Auth e-mail/OAuth inclus), Google Cloud OAuth (gratuit), SMTP gratuit pour les liens magiques, GitHub Pages et Actions (gratuits pour dépôt public).
 Note : un projet Supabase gratuit est mis en pause après 7 jours d'inactivité.
