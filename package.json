@@ -13,20 +13,20 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.120.1",
-    "pinia": "^4.1.1",
-    "vue": "^3.5.48",
-    "vue-router": "^5.7.6"
+    "@supabase/supabase-js": "2.120.1",
+    "pinia": "4.1.1",
+    "vue": "3.5.48",
+    "vue-router": "5.7.6"
   },
   "devDependencies": {
-    "@playwright/test": "^1.66.1",
-    "@types/node": "^26.6.12",
-    "@vitejs/plugin-vue": "^6.1.2",
-    "@vue/test-utils": "^2.6.0",
-    "happy-dom": "^21.0.4",
-    "typescript": "^6.0.3",
-    "vite": "^8.4.4",
-    "vitest": "^5.1.2",
-    "vue-tsc": "^3.4.3"
+    "@playwright/test": "1.66.1",
+    "@types/node": "26.6.12",
+    "@vitejs/plugin-vue": "6.1.2",
+    "@vue/test-utils": "2.6.0",
+    "happy-dom": "21.0.4",
+    "typescript": "6.0.3",
+    "vite": "8.4.4",
+    "vitest": "5.1.2",
+    "vue-tsc": "3.4.4"
   }
 }
