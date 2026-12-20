@@ -29,6 +29,10 @@ export function createMemoryRepo(storage: Pick<Storage, 'getItem' | 'setItem'> =
     const db = seed(); storage.setItem(KEY, JSON.stringify(db)); return db
   }
   const listeners = new Set<() => void>()
+  // Simule le temps réel : une modification faite dans un autre onglet notifie celui-ci.
+  if (typeof window !== 'undefined') {
+    window.addEventListener('storage', (e) => { if (e.key === KEY) listeners.forEach((l) => l()) })
+  }
   let authCbs: ((u: AppUser | null) => void)[] = []
   const mutate = <T>(fn: (db: DB) => T): T => {
     const db = load(); const r = fn(db)
