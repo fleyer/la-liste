@@ -13,3 +13,11 @@ input, select { font: inherit; border: 1px solid var(--border); border-radius: 8
 .brand { font-weight: 700; color: var(--green); text-decoration: none; }
 .who { display:flex; gap:.5rem; align-items:center; font-size:.9rem; }
 .who img { width: 28px; height: 28px; border-radius: 50%; }
+.page { max-width: 640px; margin: 0 auto; padding: 1rem; }
+.row { display:flex; gap:.5rem; margin: .5rem 0; }
+.row input { flex:1; min-width:0; }
+.grow { flex:1; }
+.cards { list-style:none; padding:0; display:grid; gap:.5rem; }
+.card { display:flex; align-items:center; gap:.5rem; background:var(--card); border:1px solid var(--border); border-radius:10px; padding:.7rem .9rem; }
+.card a { color: inherit; text-decoration:none; }
+.badge { margin-left:.5rem; font-size:.75rem; background:#dcfce7; color:#166534; padding:.1rem .45rem; border-radius:99px; }
