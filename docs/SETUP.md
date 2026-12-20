@@ -14,12 +14,13 @@
    - *Site URL* : `https://<utilisateur>.github.io/<depot>/`
    - *Redirect URLs* : ajoutez `https://<utilisateur>.github.io/<depot>/` et `http://localhost:5173/`.
 
-## 2b. Connexion par e-mail (lien magique)
+## 2b. Connexion par e-mail (code à 6 chiffres + lien)
 1. Supabase → **Authentication → Providers → Email** : activé, « Confirm email » activé.
-2. **Authentication → Email Templates → Magic Link** : traduisez le sujet/texte, en gardant `{{ .ConfirmationURL }}`.
-3. **Authentication → SMTP Settings** : le SMTP par défaut de Supabase est très limité (test uniquement). Pour un vrai usage, renseignez un SMTP gratuit (Resend, Brevo, Gmail avec mot de passe d'application…). Ces identifiants se saisissent **dans le tableau de bord Supabase uniquement**, jamais dans le dépôt.
-4. Les *Redirect URLs* de l'étape 2.5 s'appliquent aussi au lien magique.
-5. Le lien doit être ouvert dans le **même navigateur** que celui de la demande.
+2. **Authentication → Email Templates → Magic Link** : traduisez le texte en incluant **`{{ .Token }}`** (le code à 6 chiffres, à mettre en évidence) et **`{{ .ConfirmationURL }}`** (le lien).
+3. Vérifiez la longueur (6) et la durée de validité (1 h par défaut) du code dans les réglages Auth.
+4. **Authentication → SMTP Settings** : le SMTP par défaut de Supabase est très limité (test uniquement). Pour un vrai usage, renseignez un SMTP gratuit (Resend, Brevo, Gmail avec mot de passe d'application…). Ces identifiants se saisissent **dans le tableau de bord Supabase uniquement**, jamais dans le dépôt.
+5. Les *Redirect URLs* de l'étape 2 s'appliquent aussi au lien.
+6. Le **code** fonctionne partout (PWA, navigateur intégré d'une app mail). Le **lien** doit être ouvert dans le même navigateur que celui de la demande.
 
 ## 3. GitHub Pages
 1. Dépôt → *Settings → Secrets and variables → Actions → Variables* : `VITE_SUPABASE_URL` et `VITE_SUPABASE_ANON_KEY` (la clé `anon` est publique par conception ; la sécurité repose sur la RLS).
