@@ -11,13 +11,19 @@ const byPos = <T extends { position: number; created_at: string }>(a: T, b: T) =
   a.position - b.position || a.created_at.localeCompare(b.created_at)
 
 /** Construit les sections affichées : groupes triés, puis « Divers ». */
-export function buildSections(groups: Group[], items: Item[], filter: Filter): Section[] {
+/** Minuscules, sans accents, espaces compactés : base de la recherche et des suggestions. */
+export function normalize(s: string): string {
+  return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim()
+}
+
+export function buildSections(groups: Group[], items: Item[], filter: Filter, query = ''): Section[] {
+  const q = normalize(query)
   const sections: Section[] = []
   const make = (group: Group | null, all: Item[]): Section => {
     const sorted = [...all].sort(byPos)
     return {
       group,
-      items: filter === 'todo' ? sorted.filter((i) => !i.checked) : sorted,
+      items: sorted.filter((i) => (filter !== 'todo' || !i.checked) && (!q || normalize(i.name).includes(q))),
       done: all.filter((i) => i.checked).length,
       total: all.length,
     }
@@ -26,8 +32,8 @@ export function buildSections(groups: Group[], items: Item[], filter: Filter): S
   const groupIds = new Set(groups.map((g) => g.id))
   const loose = items.filter((i) => !i.group_id || !groupIds.has(i.group_id))
   sections.push(make(null, loose))
-  if (filter === 'todo') {
-    // masque les sections vides une fois filtrées (groupes entièrement cochés, ou « Divers » vide)
+  if (filter === 'todo' || q) {
+    // masque les sections vides une fois filtrées (groupes entièrement cochés, sans résultat, ou « Divers » vide)
     return sections.filter((s) => s.items.length > 0)
   }
   // en mode « tout », « Divers » n'apparaît que s'il contient quelque chose
@@ -47,4 +53,42 @@ export function isAllDone(items: Item[]) {
 /** Lien d'invitation compatible hash router et sous-chemin GitHub Pages. */
 export function inviteLink(base: string, code: string) {
   return `${base.split('#')[0]}#/join/${code}`
+}
+
+export interface Suggestion { name: string; quantity: string | null }
+export interface HistoryEntry { name: string; quantity: string | null }
+
+/**
+ * Suggestions pour une saisie : historique (fréquence) + catalogue.
+ * Classement : préfixe avant « contient », puis fréquence, puis historique avant catalogue.
+ */
+export function suggest(
+  input: string, history: HistoryEntry[], catalog: string[], exclude: string[] = [], limit = 6,
+): Suggestion[] {
+  const q = normalize(input)
+  if (!q) return []
+  const excluded = new Set(exclude.map(normalize))
+  const pool = new Map<string, { name: string; quantity: string | null; freq: number; hist: boolean }>()
+  // history est trié du plus récent au plus ancien : la 1ʳᵉ quantité rencontrée est la dernière utilisée
+  for (const h of history) {
+    const k = normalize(h.name)
+    if (!k) continue
+    const e = pool.get(k)
+    if (e) e.freq++
+    else pool.set(k, { name: h.name, quantity: h.quantity, freq: 1, hist: true })
+  }
+  for (const c of catalog) {
+    const k = normalize(c)
+    if (!pool.has(k)) pool.set(k, { name: c, quantity: null, freq: 0, hist: false })
+  }
+  const scored: { s: Suggestion; prefix: boolean; freq: number; hist: boolean }[] = []
+  for (const [k, e] of pool) {
+    if (excluded.has(k) || k === q && !e.hist) continue
+    const idx = k.indexOf(q)
+    if (idx < 0) continue
+    scored.push({ s: { name: e.name, quantity: e.quantity }, prefix: idx === 0 || k.split(' ').some((w) => w.startsWith(q)), freq: e.freq, hist: e.hist })
+  }
+  scored.sort((a, b) =>
+    Number(b.prefix) - Number(a.prefix) || b.freq - a.freq || Number(b.hist) - Number(a.hist) || a.s.name.localeCompare(b.s.name, 'fr'))
+  return scored.slice(0, limit).map((x) => x.s)
 }

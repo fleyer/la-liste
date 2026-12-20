@@ -77,6 +77,9 @@ export function createSupabaseRepo(): Repo {
       none(await supabase.from('groups').delete().eq('id', id))
     },
 
+    async fetchSuggestions() {
+      return ok(await supabase.from('items').select('name,quantity').order('created_at', { ascending: false }).limit(500)) as { name: string; quantity: string | null }[]
+    },
     async joinList(code) { return ok(await supabase.rpc('join_list', { code })) as string },
     async fetchMembers(listId) { return ok(await supabase.rpc('list_members_with_profile', { lid: listId })) as Member[] },
     async removeMember(listId, userId) {

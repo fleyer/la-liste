@@ -1,14 +1,18 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { repo } from '@/lib'
 import { useDetail } from '@/stores/detail'
 import ItemRow from '@/components/ItemRow.vue'
 import SharePanel from '@/components/SharePanel.vue'
+import SuggestInput from '@/components/SuggestInput.vue'
+import type { Suggestion } from '@/lib/logic'
 
 const props = defineProps<{ id: string }>()
 const d = useDetail()
 const name = ref(''); const qty = ref('')
-const nameInput = ref<HTMLInputElement | null>(null)
+const nameInput = ref<InstanceType<typeof SuggestInput> | null>(null)
+const suggestions = computed(() => d.suggestionsFor(name.value))
+function pickSuggestion(s: Suggestion) { name.value = s.name; if (!qty.value && s.quantity) qty.value = s.quantity }
 const renaming = ref(false); const title = ref('')
 const groupName = ref('')
 const showShare = ref(false)
@@ -20,7 +24,7 @@ const key = (g: { id: string } | null) => g?.id ?? 'none'
 
 let off: (() => void) | null = null
 function start() {
-  off?.(); d.reset(); void d.load(props.id)
+  off?.(); d.reset(); void d.load(props.id); void d.loadHistory()
   off = repo.subscribe(props.id, () => { void d.load(props.id); void share.value?.loadMembers() })
 }
 const onFocus = () => void d.load(props.id)
@@ -31,6 +35,7 @@ watch(() => props.id, start)
 async function add() {
   await d.addItem(name.value, qty.value)
   name.value = ''; qty.value = ''; nameInput.value?.focus()
+  void d.loadHistory()
 }
 function startRename() { title.value = d.list?.name ?? ''; renaming.value = true }
 async function saveRename() { await d.rename(title.value); renaming.value = false }
@@ -74,8 +79,10 @@ function purge() {
         <button :class="{ on: d.filter === 'todo' }" :aria-pressed="d.filter === 'todo'" data-testid="filter-todo" @click="d.setFilter('todo')">À acheter</button>
       </div>
 
+      <input v-model="d.query" type="search" class="search" placeholder="🔍 Rechercher un article…" aria-label="Rechercher un article" data-testid="search" />
+
       <form class="row" @submit.prevent="add">
-        <input ref="nameInput" v-model="name" placeholder="Ajouter un article…" aria-label="Article" data-testid="add-name" />
+        <SuggestInput ref="nameInput" v-model="name" :suggestions="suggestions" placeholder="Ajouter un article…" @pick="pickSuggestion" />
         <input v-model="qty" placeholder="Qté" aria-label="Quantité" class="qty-input" data-testid="add-qty" />
         <button class="primary" data-testid="add-submit">Ajouter</button>
       </form>
@@ -87,6 +94,8 @@ function purge() {
       </form>
 
       <p v-if="d.filter === 'todo' && d.allDone" class="done" data-testid="all-done">Tout est pris 🎉</p>
+
+      <p v-if="d.query && !d.sections.length" class="muted" data-testid="no-match">Aucun article ne correspond.</p>
 
       <section v-for="s in d.sections" :key="key(s.group)" class="group" data-testid="group">
         <header class="group-head">

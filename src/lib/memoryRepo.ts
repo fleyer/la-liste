@@ -116,6 +116,11 @@ export function createMemoryRepo(storage: Pick<Storage, 'getItem' | 'setItem'> =
       })
     },
 
+    async fetchSuggestions() {
+      const db = load()
+      return db.items.filter((i) => member(db, i.list_id)).sort((a, b) => b.created_at.localeCompare(a.created_at))
+        .map((i) => ({ name: i.name, quantity: i.quantity }))
+    },
     async joinList(code) {
       return mutate((db) => {
         const l = db.lists.find((x) => x.invite_code === code)

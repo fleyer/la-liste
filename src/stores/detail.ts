@@ -1,7 +1,8 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { repo } from '@/lib'
-import { buildSections, counts, isAllDone } from '@/lib/logic'
+import { CATALOG } from '@/lib/catalog'
+import { buildSections, counts, isAllDone, suggest, type HistoryEntry, type Suggestion } from '@/lib/logic'
 import type { Filter, Group, Item, List } from '@/lib/types'
 
 export const useDetail = defineStore('detail', () => {
@@ -17,7 +18,16 @@ export const useDetail = defineStore('detail', () => {
     filter.value = f
     if (list.value) localStorage.setItem(filterKey(list.value.id), f)
   }
-  const sections = computed(() => buildSections(groups.value, items.value, filter.value))
+  const query = ref('')
+  const sections = computed(() => buildSections(groups.value, items.value, filter.value, query.value))
+  const history = ref<HistoryEntry[]>([])
+  async function loadHistory() {
+    try { history.value = await repo.fetchSuggestions() } catch { /* suggestions facultatives */ }
+  }
+  function suggestionsFor(input: string): Suggestion[] {
+    const present = items.value.filter((i) => !i.checked).map((i) => i.name)
+    return suggest(input, history.value, CATALOG, present)
+  }
   const allDone = computed(() => isAllDone(items.value))
   const stats = computed(() => counts(items.value))
 
@@ -103,7 +113,7 @@ export const useDetail = defineStore('detail', () => {
     return setChecked(inGroup.map((i) => i.id), checked)
   }
 
-  function reset() { list.value = null; groups.value = []; items.value = []; loading.value = true; notFound.value = false; error.value = '' }
+  function reset() { query.value = ''; list.value = null; groups.value = []; items.value = []; loading.value = true; notFound.value = false; error.value = '' }
   return { list, groups, items, loading, notFound, error, sections, stats, filter, setFilter, allDone,
-    load, addGroup, renameGroup, deleteGroup, checkGroup, addItem, toggle, updateItem, removeItem, setChecked, uncheckAll, removeChecked, rename, reset }
+    query, loadHistory, suggestionsFor, load, addGroup, renameGroup, deleteGroup, checkGroup, addItem, toggle, updateItem, removeItem, setChecked, uncheckAll, removeChecked, rename, reset }
 })

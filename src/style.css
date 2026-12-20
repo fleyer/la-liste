@@ -47,3 +47,9 @@ input, select { font: inherit; border: 1px solid var(--border); border-radius: 8
 .members { list-style:none; padding:0; margin:.6rem 0 0; }
 .members li { display:flex; align-items:center; gap:.5rem; padding:.3rem 0; }
 .members img { width:24px; height:24px; border-radius:50%; }
+.search { width:100%; margin:.4rem 0; }
+.suggest { position:relative; flex:1; min-width:0; display:flex; }
+.suggest input { flex:1; min-width:0; }
+.suggest-list { position:absolute; top:100%; left:0; right:0; z-index:10; list-style:none; margin:2px 0 0; padding:0; background:#fff; border:1px solid var(--border); border-radius:8px; box-shadow:0 6px 18px rgba(0,0,0,.12); overflow:hidden; }
+.suggest-list li { display:flex; justify-content:space-between; gap:.5rem; padding:.5rem .7rem; cursor:pointer; }
+.suggest-list li.on, .suggest-list li:hover { background:#dcfce7; }

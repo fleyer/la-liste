@@ -21,6 +21,8 @@ export interface Repo {
   addGroup(listId: string, name: string): Promise<Group>
   renameGroup(id: string, name: string): Promise<void>
   deleteGroup(id: string, withItems: boolean): Promise<void>
+  /** Historique d'articles (plus récents d'abord) pour les suggestions. */
+  fetchSuggestions(): Promise<{ name: string; quantity: string | null }[]>
   // sharing
   joinList(code: string): Promise<string>
   fetchMembers(listId: string): Promise<Member[]>
