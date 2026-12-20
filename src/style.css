@@ -33,3 +33,8 @@ input, select { font: inherit; border: 1px solid var(--border); border-radius: 8
 .item button { border:0; background:transparent; padding:.2rem .4rem; }
 .qty-input { width: 5.5rem; flex: 0 0 auto !important; }
 .bulk { margin-top: 1rem; }
+.group { margin-top: 1rem; }
+.group-head { display:flex; align-items:center; gap:.3rem; }
+.group-head h2 { font-size:1.05rem; margin:0; }
+.group-head button { border:0; background:transparent; padding:.2rem .4rem; }
+.wrap { flex-wrap: wrap; }

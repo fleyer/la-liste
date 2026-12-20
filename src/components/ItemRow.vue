@@ -1,18 +1,18 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import type { Item } from '@/lib/types'
+import type { Group, Item } from '@/lib/types'
 
-const props = defineProps<{ item: Item }>()
+const props = defineProps<{ item: Item; groups: Group[] }>()
 const emit = defineEmits<{
   toggle: []
-  save: [patch: { name: string; quantity: string | null }]
+  save: [patch: { name: string; quantity: string | null; group_id: string | null }]
   remove: []
 }>()
 const editing = ref(false)
-const name = ref(''); const qty = ref('')
-function edit() { name.value = props.item.name; qty.value = props.item.quantity ?? ''; editing.value = true }
+const name = ref(''); const qty = ref(''); const groupId = ref('')
+function edit() { name.value = props.item.name; qty.value = props.item.quantity ?? ''; groupId.value = props.item.group_id ?? ''; editing.value = true }
 function save() {
-  if (name.value.trim()) emit('save', { name: name.value.trim(), quantity: qty.value.trim() || null })
+  if (name.value.trim()) emit('save', { name: name.value.trim(), quantity: qty.value.trim() || null, group_id: groupId.value || null })
   editing.value = false
 }
 </script>
@@ -28,9 +28,13 @@ function save() {
       <button :aria-label="`Modifier ${item.name}`" data-testid="item-edit" @click="edit">✏️</button>
       <button :aria-label="`Supprimer ${item.name}`" data-testid="item-delete" @click="emit('remove')">✕</button>
     </template>
-    <form v-else class="row grow" @submit.prevent="save">
+    <form v-else class="row grow wrap" @submit.prevent="save">
       <input v-model="name" aria-label="Nom" data-testid="edit-name" />
       <input v-model="qty" aria-label="Quantité" class="qty-input" data-testid="edit-qty" />
+      <select v-model="groupId" aria-label="Groupe" data-testid="edit-group">
+        <option value="">Divers</option>
+        <option v-for="g in groups" :key="g.id" :value="g.id">{{ g.name }}</option>
+      </select>
       <button class="primary" data-testid="edit-save">OK</button>
       <button type="button" @click="editing = false">Annuler</button>
     </form>

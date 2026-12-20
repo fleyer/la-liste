@@ -70,7 +70,32 @@ export const useDetail = defineStore('detail', () => {
     try { await repo.renameList(old.id, name.trim()) } catch (e) { list.value = old; error.value = (e as Error).message }
   }
 
+  async function addGroup(name: string) {
+    if (!list.value || !name.trim()) return
+    try {
+      const g = await repo.addGroup(list.value.id, name.trim())
+      if (!groups.value.some((x) => x.id === g.id)) groups.value = [...groups.value, g]
+    } catch (e) { error.value = (e as Error).message }
+  }
+  function renameGroup(id: string, name: string) {
+    if (!name.trim()) return
+    return optimistic(() => { groups.value = groups.value.map((g) => (g.id === id ? { ...g, name: name.trim() } : g)) },
+      () => repo.renameGroup(id, name.trim()))
+  }
+  /** withItems=false : les articles repassent dans « Divers ». */
+  function deleteGroup(id: string, withItems: boolean) {
+    return optimistic(() => {
+      groups.value = groups.value.filter((g) => g.id !== id)
+      items.value = withItems ? items.value.filter((i) => i.group_id !== id)
+        : items.value.map((i) => (i.group_id === id ? { ...i, group_id: null } : i))
+    }, () => repo.deleteGroup(id, withItems))
+  }
+  function checkGroup(groupId: string | null, checked: boolean) {
+    const inGroup = items.value.filter((i) => (i.group_id ?? null) === groupId && i.checked !== checked)
+    return setChecked(inGroup.map((i) => i.id), checked)
+  }
+
   function reset() { list.value = null; groups.value = []; items.value = []; loading.value = true; notFound.value = false; error.value = '' }
   return { list, groups, items, loading, notFound, error, sections, stats,
-    load, addItem, toggle, updateItem, removeItem, setChecked, uncheckAll, removeChecked, rename, reset }
+    load, addGroup, renameGroup, deleteGroup, checkGroup, addItem, toggle, updateItem, removeItem, setChecked, uncheckAll, removeChecked, rename, reset }
 })
