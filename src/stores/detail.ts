@@ -87,10 +87,6 @@ export const useDetail = defineStore('detail', () => {
       () => repo.setChecked(ids, checked))
   }
   const uncheckAll = () => setChecked(items.value.filter((i) => i.checked).map((i) => i.id), false)
-  function removeChecked() {
-    const ids = items.value.filter((i) => i.checked).map((i) => i.id)
-    return optimistic(() => { items.value = items.value.filter((i) => !i.checked) }, () => repo.deleteItems(ids))
-  }
   async function rename(name: string) {
     if (!list.value || !name.trim()) return
     const old = list.value
@@ -125,5 +121,5 @@ export const useDetail = defineStore('detail', () => {
 
   function reset() { query.value = ''; list.value = null; groups.value = []; items.value = []; loading.value = true; notFound.value = false; error.value = '' }
   return { list, groups, items, loading, notFound, error, sections, stats, filter, setFilter, allDone, grouped, setGrouped, flat, displaySections, groupName,
-    query, loadHistory, suggestionsFor, load, addGroup, renameGroup, deleteGroup, checkGroup, addItem, toggle, updateItem, removeItem, setChecked, uncheckAll, removeChecked, rename, reset }
+    query, loadHistory, suggestionsFor, load, addGroup, renameGroup, deleteGroup, checkGroup, addItem, toggle, updateItem, removeItem, setChecked, uncheckAll, rename, reset }
 })

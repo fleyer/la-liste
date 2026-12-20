@@ -31,15 +31,6 @@ test('édition et suppression', async ({ page }) => {
   await expect(page.getByTestId('item')).toHaveCount(0)
 })
 
-test('supprimer les cochés', async ({ page }) => {
-  await addItem(page, 'A'); await addItem(page, 'B')
-  await page.getByTestId('item').filter({ hasText: 'A' }).getByTestId('item-check').check()
-  page.once('dialog', (d) => d.accept())
-  await page.getByTestId('remove-checked').click()
-  await expect(page.getByTestId('item')).toHaveCount(1)
-  await expect(page.getByTestId('item')).toContainText('B')
-})
-
 test('le compteur est sur la ligne du titre, aligné à droite', async ({ page }) => {
   const title = await page.getByTestId('list-title').boundingBox()
   const stats = await page.getByTestId('stats').boundingBox()

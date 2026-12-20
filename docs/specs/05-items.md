@@ -5,7 +5,7 @@
 - Case à cocher : bascule `checked` / `checked_at`. Mise à jour optimiste.
 - Un article coché est barré et grisé.
 - Éditer (nom, quantité, groupe) et supprimer un article.
-- « Décocher tout » et « Supprimer les articles cochés » (avec confirmation).
+- « Décocher tout » pour repartir de zéro. Pas de « Supprimer les cochés » : jugé inutile (le filtre « À acheter » masque déjà ce qui est pris ; un article se supprime individuellement).
 - Ajout d'un article dans un groupe donné depuis le groupe.
 
 ## Critères d'acceptation

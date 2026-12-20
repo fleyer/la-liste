@@ -52,9 +52,6 @@ function removeGroup(id: string, n: string) {
   const withItems = confirm('Supprimer aussi ses articles ?\nOK = oui, Annuler = les garder dans « Divers »')
   void d.deleteGroup(id, withItems)
 }
-function purge() {
-  if (confirm('Supprimer tous les articles cochés ?')) void d.removeChecked()
-}
 </script>
 
 <template>
@@ -130,7 +127,6 @@ function purge() {
 
       <div class="row bulk" v-if="d.stats.total">
         <button data-testid="uncheck-all" @click="d.uncheckAll()">Décocher tout</button>
-        <button class="danger" data-testid="remove-checked" @click="purge">Supprimer les cochés</button>
       </div>
     </template>
   </main>
