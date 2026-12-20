@@ -1,0 +1,4 @@
+:root { --green:#16a34a; --bg:#f6f7f9; --card:#fff; --text:#1f2937; --muted:#6b7280; --border:#e5e7eb; --danger:#dc2626; }
+* { box-sizing: border-box; }
+body { margin:0; font-family: system-ui, sans-serif; background:var(--bg); color:var(--text); }
+.center { max-width: 480px; margin: 15vh auto; padding: 1rem; text-align:center; }
