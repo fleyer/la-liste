@@ -3,6 +3,7 @@ import { onMounted, onUnmounted, ref, watch } from 'vue'
 import { repo } from '@/lib'
 import { useDetail } from '@/stores/detail'
 import ItemRow from '@/components/ItemRow.vue'
+import SharePanel from '@/components/SharePanel.vue'
 
 const props = defineProps<{ id: string }>()
 const d = useDetail()
@@ -10,6 +11,8 @@ const name = ref(''); const qty = ref('')
 const nameInput = ref<HTMLInputElement | null>(null)
 const renaming = ref(false); const title = ref('')
 const groupName = ref('')
+const showShare = ref(false)
+const share = ref<InstanceType<typeof SharePanel> | null>(null)
 const collapsed = ref<Record<string, boolean>>({})
 const addingIn = ref<string | null>(null) // id du groupe (ou 'none') dont le formulaire d'ajout est ouvert
 const inName = ref('')
@@ -18,7 +21,7 @@ const key = (g: { id: string } | null) => g?.id ?? 'none'
 let off: (() => void) | null = null
 function start() {
   off?.(); d.reset(); void d.load(props.id)
-  off = repo.subscribe(props.id, () => void d.load(props.id))
+  off = repo.subscribe(props.id, () => { void d.load(props.id); void share.value?.loadMembers() })
 }
 const onFocus = () => void d.load(props.id)
 onMounted(() => { start(); window.addEventListener('focus', onFocus) })
@@ -60,8 +63,10 @@ function purge() {
           <input v-model="title" aria-label="Nom de la liste" data-testid="rename-input" />
           <button class="primary" data-testid="rename-save">OK</button>
         </form>
+        <button v-if="!renaming" aria-label="Partager la liste" data-testid="open-share" @click="showShare = !showShare">👥</button>
         <button v-if="!renaming" aria-label="Renommer la liste" data-testid="rename" @click="startRename">✏️</button>
       </div>
+      <SharePanel v-if="showShare" ref="share" :list="d.list" @code-changed="(c) => d.list && (d.list = { ...d.list, invite_code: c })" />
       <p class="muted" data-testid="stats">{{ d.stats.remaining }} à prendre sur {{ d.stats.total }}</p>
 
       <div class="seg" role="group" aria-label="Affichage">
