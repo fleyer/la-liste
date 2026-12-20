@@ -64,6 +64,11 @@ function purge() {
       </div>
       <p class="muted" data-testid="stats">{{ d.stats.remaining }} à prendre sur {{ d.stats.total }}</p>
 
+      <div class="seg" role="group" aria-label="Affichage">
+        <button :class="{ on: d.filter === 'all' }" :aria-pressed="d.filter === 'all'" data-testid="filter-all" @click="d.setFilter('all')">Tout</button>
+        <button :class="{ on: d.filter === 'todo' }" :aria-pressed="d.filter === 'todo'" data-testid="filter-todo" @click="d.setFilter('todo')">À acheter</button>
+      </div>
+
       <form class="row" @submit.prevent="add">
         <input ref="nameInput" v-model="name" placeholder="Ajouter un article…" aria-label="Article" data-testid="add-name" />
         <input v-model="qty" placeholder="Qté" aria-label="Quantité" class="qty-input" data-testid="add-qty" />
@@ -75,6 +80,8 @@ function purge() {
         <input v-model="groupName" placeholder="Nouveau groupe / recette…" aria-label="Nom du groupe" data-testid="group-name" />
         <button data-testid="group-add">Créer le groupe</button>
       </form>
+
+      <p v-if="d.filter === 'todo' && d.allDone" class="done" data-testid="all-done">Tout est pris 🎉</p>
 
       <section v-for="s in d.sections" :key="key(s.group)" class="group" data-testid="group">
         <header class="group-head">

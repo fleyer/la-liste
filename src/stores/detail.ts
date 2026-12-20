@@ -1,8 +1,8 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { repo } from '@/lib'
-import { buildSections, counts } from '@/lib/logic'
-import type { Group, Item, List } from '@/lib/types'
+import { buildSections, counts, isAllDone } from '@/lib/logic'
+import type { Filter, Group, Item, List } from '@/lib/types'
 
 export const useDetail = defineStore('detail', () => {
   const list = ref<List | null>(null)
@@ -11,7 +11,14 @@ export const useDetail = defineStore('detail', () => {
   const loading = ref(true)
   const notFound = ref(false)
   const error = ref('')
-  const sections = computed(() => buildSections(groups.value, items.value, 'all'))
+  const filter = ref<Filter>('all')
+  const filterKey = (id: string) => `filter:${id}`
+  function setFilter(f: Filter) {
+    filter.value = f
+    if (list.value) localStorage.setItem(filterKey(list.value.id), f)
+  }
+  const sections = computed(() => buildSections(groups.value, items.value, filter.value))
+  const allDone = computed(() => isAllDone(items.value))
   const stats = computed(() => counts(items.value))
 
   async function load(id: string) {
@@ -19,6 +26,7 @@ export const useDetail = defineStore('detail', () => {
       const d = await repo.fetchDetail(id)
       if (!d) { notFound.value = true; list.value = null; return }
       notFound.value = false
+      filter.value = localStorage.getItem(filterKey(d.list.id)) === 'todo' ? 'todo' : 'all'
       list.value = d.list; groups.value = d.groups; items.value = d.items; error.value = ''
     } catch (e) { error.value = (e as Error).message }
     finally { loading.value = false }
@@ -96,6 +104,6 @@ export const useDetail = defineStore('detail', () => {
   }
 
   function reset() { list.value = null; groups.value = []; items.value = []; loading.value = true; notFound.value = false; error.value = '' }
-  return { list, groups, items, loading, notFound, error, sections, stats,
+  return { list, groups, items, loading, notFound, error, sections, stats, filter, setFilter, allDone,
     load, addGroup, renameGroup, deleteGroup, checkGroup, addItem, toggle, updateItem, removeItem, setChecked, uncheckAll, removeChecked, rename, reset }
 })
