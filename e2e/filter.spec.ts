@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { addItem, createList, login } from './helpers'
+import { addItem, createList, login, newGroup } from './helpers'
 
 test.beforeEach(async ({ page }) => { await login(page); await createList(page, 'Courses') })
 
@@ -16,8 +16,7 @@ test('le filtre « À acheter » masque les articles cochés', async ({ page }) 
 })
 
 test('message quand tout est pris, groupes entièrement cochés masqués, choix mémorisé', async ({ page }) => {
-  await page.getByTestId('group-name').fill('Recette')
-  await page.getByTestId('group-add').click()
+  await newGroup(page, 'Recette')
   await addItem(page, 'Lait')
   await page.getByTestId('filter-todo').click()
   await page.getByTestId('item-check').click()

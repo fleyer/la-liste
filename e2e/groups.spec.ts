@@ -1,10 +1,8 @@
 import { expect, test, type Page } from '@playwright/test'
-import { addItem, createList, login } from './helpers'
+import { addItem, createList, login, newGroup } from './helpers'
 
 async function addGroup(page: Page, name: string) {
-  await page.getByTestId('group-name').fill(name)
-  await page.getByTestId('group-add').click()
-  await expect(page.getByTestId('group-title').filter({ hasText: name })).toBeVisible()
+  await newGroup(page, name)
 }
 const group = (page: Page, name: string) => page.getByTestId('group').filter({ has: page.getByTestId('group-title').filter({ hasText: new RegExp(`^${name}$`) }) })
 
@@ -17,6 +15,7 @@ test('créer un groupe, y ajouter et déplacer des articles, progression', async
   await group(page, 'Lasagnes').getByTestId('group-item-submit').click()
   await expect(group(page, 'Lasagnes').getByTestId('item')).toHaveCount(1)
 
+  await page.getByTestId('target-group').selectOption({ label: 'Divers' }) // le groupe créé était sélectionné
   await addItem(page, 'Lait') // → Divers
   await expect(group(page, 'Divers').getByTestId('item')).toHaveCount(1)
 

@@ -18,3 +18,11 @@ export async function addItem(page: Page, name: string, qty = '') {
   await page.getByTestId('add-submit').click()
   await expect(page.getByTestId('item-name').filter({ hasText: name })).toBeVisible()
 }
+
+/** Crée un groupe via le « ＋ » du sélecteur ; le groupe devient la cible des prochains ajouts. */
+export async function newGroup(page: Page, name: string) {
+  await page.getByTestId('new-group-toggle').click()
+  await page.getByTestId('group-name').fill(name)
+  await page.getByTestId('group-add').click()
+  await expect(page.getByTestId('group-title').filter({ hasText: name })).toBeVisible()
+}

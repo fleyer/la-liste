@@ -95,12 +95,13 @@ export const useDetail = defineStore('detail', () => {
     try { await repo.renameList(old.id, name.trim()) } catch (e) { list.value = old; error.value = (e as Error).message }
   }
 
-  async function addGroup(name: string) {
-    if (!list.value || !name.trim()) return
+  async function addGroup(name: string): Promise<Group | null> {
+    if (!list.value || !name.trim()) return null
     try {
       const g = await repo.addGroup(list.value.id, name.trim())
       if (!groups.value.some((x) => x.id === g.id)) groups.value = [...groups.value, g]
-    } catch (e) { error.value = (e as Error).message }
+      return g
+    } catch (e) { error.value = (e as Error).message; return null }
   }
   function renameGroup(id: string, name: string) {
     if (!name.trim()) return

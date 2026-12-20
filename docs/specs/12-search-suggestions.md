@@ -32,8 +32,9 @@ La recherche et l'ajout partagent **un seul champ** au-dessus de la liste.
 - Si le filtre ne trouve rien : « Aucun article ne correspond — Entrée pour créer « <saisie> » ».
 
 ### Associer un nouvel article à un groupe
-- Sous le champ, un **sélecteur « Groupe »** (affiché seulement s'il existe des groupes) : « Divers » par défaut. Il détermine le groupe de **tout article créé via ce champ** (suggestion ou « Créer »).
+- Sous le champ, un **sélecteur « Groupe »** (toujours affiché en vue « Tout », avec un bouton « ＋ » pour créer un groupe, cf. spec 06) : « Divers » par défaut. Il détermine le groupe de **tout article créé via ce champ** (suggestion ou « Créer »).
 - La ligne « Créer » rappelle le groupe cible (« Créer « Pâtes » dans Lasagnes »).
+- Créer un groupe via le « ＋ » le sélectionne automatiquement.
 - Le groupe sélectionné est conservé entre deux ajouts (on enchaîne les ingrédients d'une recette) ; s'il est supprimé, retour sur « Divers ».
 - Autres moyens, inchangés : bouton « ＋ » de l'en-tête d'un groupe (ajout direct dedans) et sélecteur de groupe à l'édition d'un article.
 

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { repo } from '@/lib'
 import { useDetail } from '@/stores/detail'
 import ItemRow from '@/components/ItemRow.vue'
@@ -50,7 +50,18 @@ watch(() => props.id, start)
 
 function startRename() { title.value = d.list?.name ?? ''; renaming.value = true }
 async function saveRename() { await d.rename(title.value); renaming.value = false }
-async function addGroup() { await d.addGroup(groupName.value); groupName.value = '' }
+const creatingGroup = ref(false)
+const groupInput = ref<HTMLInputElement | null>(null)
+async function openGroupForm() {
+  creatingGroup.value = true
+  await nextTick(); groupInput.value?.focus()
+}
+function closeGroupForm() { creatingGroup.value = false; groupName.value = '' }
+/** Crée le groupe, puis le sélectionne comme cible des prochains articles. */
+async function addGroup() {
+  const g = await d.addGroup(groupName.value)
+  if (g) { targetGroup.value = g.id; closeGroupForm(); nameInput.value?.focus() }
+}
 async function addInGroup(groupId: string | null) {
   await d.addItem(inName.value, null, groupId); inName.value = ''
 }
@@ -95,27 +106,32 @@ function removeGroup(id: string, n: string) {
       <form class="omni" novalidate @submit.prevent="submit">
         <div class="row">
           <SuggestInput ref="nameInput" v-model="d.query" :suggestions="suggestions" :create-label="createLabel"
-            :placeholder="isAll ? 'Rechercher ou ajouter un article…' : 'Rechercher un article…'"
+            :placeholder="isAll ? 'Rechercher ou ajouter…' : 'Rechercher un article…'"
             @pick="pickSuggestion" @create="submit" />
           <template v-if="isAll">
             <input v-model="qty" placeholder="Qté" aria-label="Quantité" class="qty-input" data-testid="add-qty" />
             <button class="primary" :disabled="!canCreate" data-testid="add-submit">Ajouter</button>
           </template>
         </div>
-        <label v-if="isAll && d.groups.length" class="target">Groupe
+      </form>
+
+      <div v-if="isAll" class="target">
+        <label class="target-label">Groupe
           <select v-model="targetGroup" aria-label="Groupe de l'article à ajouter" data-testid="target-group">
             <option value="">Divers</option>
             <option v-for="g in d.groups" :key="g.id" :value="g.id">{{ g.name }}</option>
           </select>
         </label>
+        <button v-if="!creatingGroup" aria-label="Nouveau groupe" title="Nouveau groupe / recette" data-testid="new-group-toggle"
+          @click="openGroupForm">＋</button>
+      </div>
+      <form v-if="isAll && creatingGroup" class="row" @submit.prevent="addGroup" @keydown.esc="closeGroupForm">
+        <input ref="groupInput" v-model="groupName" placeholder="Nom du nouveau groupe / recette…" aria-label="Nom du groupe" maxlength="100" data-testid="group-name" />
+        <button class="primary" data-testid="group-add">Créer</button>
+        <button type="button" data-testid="group-cancel" @click="closeGroupForm">Annuler</button>
       </form>
 
       <p v-if="d.error" class="error" role="alert" data-testid="error">{{ d.error }}</p>
-
-      <form v-if="d.filter === 'all'" class="row" @submit.prevent="addGroup">
-        <input v-model="groupName" placeholder="Nouveau groupe / recette…" aria-label="Nom du groupe" data-testid="group-name" />
-        <button data-testid="group-add">Créer le groupe</button>
-      </form>
 
       <p v-if="d.filter === 'todo' && d.allDone" class="done" data-testid="all-done">Tout est pris 🎉</p>
 
