@@ -18,6 +18,7 @@ Application web de liste de courses partagée.
 | 08 | [Partage](08-sharing.md) | Lien/code d'invitation, membres |
 | 09 | [Temps réel](09-realtime.md) | Synchro live entre utilisateurs |
 | 10 | [Déploiement](10-deployment.md) | GitHub Pages + guide Supabase/Google |
+| 11 | [PWA](11-pwa.md) | Manifest, icônes, service worker, installable |
 
 ## Principes
 - Mobile first (usage en magasin), un seul écran principal par liste.
