@@ -77,8 +77,11 @@ function purge() {
       <div class="seg" role="group" aria-label="Affichage">
         <button :class="{ on: d.filter === 'all' }" :aria-pressed="d.filter === 'all'" data-testid="filter-all" @click="d.setFilter('all')">Tout</button>
         <button :class="{ on: d.filter === 'todo' }" :aria-pressed="d.filter === 'todo'" data-testid="filter-todo" @click="d.setFilter('todo')">À acheter</button>
-        <button v-if="d.filter === 'todo'" class="group-toggle" :aria-pressed="d.grouped" data-testid="toggle-grouped"
-          @click="d.setGrouped(!d.grouped)">{{ d.grouped ? 'Dégrouper' : 'Grouper' }}</button>
+      </div>
+
+      <div v-if="d.filter === 'todo'" class="view-options">
+        <button class="toggle-pill" :class="{ on: d.grouped }" role="switch" :aria-checked="d.grouped" data-testid="toggle-grouped"
+          @click="d.setGrouped(!d.grouped)"><span class="dot" aria-hidden="true" />Grouper par recette</button>
       </div>
 
       <input v-model="d.query" type="search" class="search" placeholder="🔍 Rechercher un article…" aria-label="Rechercher un article" data-testid="search" />

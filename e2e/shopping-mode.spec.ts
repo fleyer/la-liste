@@ -30,7 +30,15 @@ test('le bouton Grouper/Dégrouper n\'existe qu\'en vue « À acheter »', async
   await setup(page)
   await expect(page.getByTestId('toggle-grouped')).toHaveCount(0)
   await page.getByTestId('filter-todo').click()
-  await expect(page.getByTestId('toggle-grouped')).toHaveText('Dégrouper')
+  await expect(page.getByTestId('toggle-grouped')).toHaveAttribute('aria-checked', 'true')
+  await expect(page.getByTestId('toggle-grouped')).toHaveText('Grouper par recette')
+})
+
+test('le bouton n\'est pas dans le groupe de boutons du sélecteur de vue', async ({ page }) => {
+  await setup(page)
+  await page.getByTestId('filter-todo').click()
+  await expect(page.getByRole('group', { name: 'Affichage' }).getByTestId('toggle-grouped')).toHaveCount(0)
+  await expect(page.getByRole('group', { name: 'Affichage' }).getByRole('button')).toHaveCount(2)
 })
 
 test('dégrouper : liste plate sans en-têtes, avec le nom du groupe en étiquette', async ({ page }) => {
@@ -38,7 +46,7 @@ test('dégrouper : liste plate sans en-têtes, avec le nom du groupe en étiquet
   await page.getByTestId('filter-todo').click()
   await expect(page.getByTestId('group-title')).toHaveCount(2) // Lasagnes + Divers
   await page.getByTestId('toggle-grouped').click()
-  await expect(page.getByTestId('toggle-grouped')).toHaveText('Grouper')
+  await expect(page.getByTestId('toggle-grouped')).toHaveAttribute('aria-checked', 'false')
   await expect(page.getByTestId('group-title')).toHaveCount(0)
   await expect(page.getByTestId('item')).toHaveCount(2)
   await expect(page.getByTestId('item').filter({ hasText: 'Pâtes' }).getByTestId('item-group')).toHaveText('Lasagnes')
@@ -55,7 +63,7 @@ test('le choix groupé/dégroupé est mémorisé par liste, la vue « Tout » re
   await page.getByTestId('filter-todo').click()
   await page.getByTestId('toggle-grouped').click()
   await page.reload()
-  await expect(page.getByTestId('toggle-grouped')).toHaveText('Grouper')
+  await expect(page.getByTestId('toggle-grouped')).toHaveAttribute('aria-checked', 'false')
   await expect(page.getByTestId('group-title')).toHaveCount(0)
   await page.getByTestId('filter-all').click()
   await expect(page.getByTestId('group-title').first()).toBeVisible() // en-têtes visibles en vue Tout
