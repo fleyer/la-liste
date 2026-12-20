@@ -1,0 +1,54 @@
+import { describe, expect, it } from 'vitest'
+import { buildSections, counts, inviteLink, isAllDone } from '@/lib/logic'
+import type { Group, Item } from '@/lib/types'
+
+const g = (id: string, position = 0): Group => ({ id, list_id: 'l', name: id, position, created_at: '2024-01-0' + (position + 1) })
+const mk = (id: string, group_id: string | null, checked = false): Item => ({
+  id, list_id: 'l', group_id, name: id, quantity: null, checked, checked_at: null, position: 0, created_at: '2024-01-01T00:00:0' + id.length,
+})
+
+describe('buildSections', () => {
+  const groups = [g('B', 1), g('A', 0)]
+  const items = [mk('1', 'A'), mk('22', 'A', true), mk('333', 'B', true), mk('4444', null)]
+
+  it('trie les groupes et place « Divers » à la fin', () => {
+    const s = buildSections(groups, items, 'all')
+    expect(s.map((x) => x.group?.id ?? null)).toEqual(['A', 'B', null])
+    expect(s[0].done).toBe(1)
+    expect(s[0].total).toBe(2)
+  })
+
+  it('filtre « todo » masque cochés et groupes entièrement cochés', () => {
+    const s = buildSections(groups, items, 'todo')
+    expect(s.map((x) => x.group?.id ?? null)).toEqual(['A', null])
+    expect(s[0].items.map((i) => i.id)).toEqual(['1'])
+    expect(s[0].total).toBe(2) // compteurs sur l'ensemble
+  })
+
+  it('masque « Divers » vide', () => {
+    expect(buildSections([], [], 'all')).toEqual([])
+  })
+
+  it('article avec groupe inconnu → Divers', () => {
+    const s = buildSections([], [mk('1', 'ghost')], 'all')
+    expect(s[0].group).toBeNull()
+    expect(s[0].items).toHaveLength(1)
+  })
+
+  it('garde un groupe vide en mode all, pas en todo', () => {
+    expect(buildSections([g('E')], [], 'all')).toHaveLength(1)
+    expect(buildSections([g('E')], [], 'todo')).toHaveLength(0)
+  })
+})
+
+describe('helpers', () => {
+  it('counts', () => expect(counts([mk('1', null, true), mk('2', null)])).toEqual({ total: 2, done: 1, remaining: 1 }))
+  it('isAllDone', () => {
+    expect(isAllDone([])).toBe(false)
+    expect(isAllDone([mk('1', null, true)])).toBe(true)
+    expect(isAllDone([mk('1', null, true), mk('2', null)])).toBe(false)
+  })
+  it('inviteLink retire hash existant', () => {
+    expect(inviteLink('https://x.github.io/app/#/list/1', 'abc')).toBe('https://x.github.io/app/#/join/abc')
+  })
+})
