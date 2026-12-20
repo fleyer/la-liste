@@ -1,7 +1,7 @@
 # 05 — Articles
 
 ## Exigences
-- Champ d'ajout rapide en haut de la liste (nom + quantité optionnelle, ex. « 2 kg »). Entrée = ajout, le champ reste focus.
+- Ajout rapide via le **champ unique « Rechercher ou ajouter »** en haut de la liste (voir spec 12) : nom + quantité optionnelle (ex. « 2 kg »), groupe cible au choix. Entrée = ajout, le champ reste focus.
 - Case à cocher : bascule `checked` / `checked_at`. Mise à jour optimiste.
 - Un article coché est barré et grisé.
 - Éditer (nom, quantité, groupe) et supprimer un article.

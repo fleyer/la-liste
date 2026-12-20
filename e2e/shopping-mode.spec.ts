@@ -12,17 +12,23 @@ async function setup(page: Page) {
   await addItem(page, 'Lait')
 }
 
-test('en vue « À acheter », aucun formulaire d\'ajout ; ils reviennent en vue « Tout »', async ({ page }) => {
+test('en vue « À acheter », plus de création : le champ devient une simple recherche', async ({ page }) => {
   await setup(page)
-  await expect(page.getByTestId('add-name')).toBeVisible()
+  await expect(page.getByTestId('add-submit')).toBeVisible()
+  await expect(page.getByTestId('add-qty')).toBeVisible()
   await expect(page.getByTestId('group-name')).toBeVisible()
   await page.getByTestId('filter-todo').click()
-  await expect(page.getByTestId('add-name')).toHaveCount(0)
+  await expect(page.getByTestId('omni')).toHaveAttribute('placeholder', 'Rechercher un article…')
   await expect(page.getByTestId('add-submit')).toHaveCount(0)
+  await expect(page.getByTestId('add-qty')).toHaveCount(0)
   await expect(page.getByTestId('group-name')).toHaveCount(0)
   await expect(page.getByTestId('group-add-item')).toHaveCount(0)
+  await page.getByTestId('omni').fill('nouvel article')
+  await expect(page.getByTestId('suggestions')).toHaveCount(0) // ni suggestions ni « Créer »
+  await page.getByTestId('omni').press('Enter')
   await page.getByTestId('filter-all').click()
-  await expect(page.getByTestId('add-name')).toBeVisible()
+  await page.getByTestId('omni').fill('')
+  await expect(page.getByTestId('item-name').filter({ hasText: 'nouvel article' })).toHaveCount(0)
   await expect(page.getByTestId('group-add-item').first()).toBeVisible()
 })
 
@@ -73,6 +79,6 @@ test('la recherche fonctionne en vue dégroupée', async ({ page }) => {
   await setup(page)
   await page.getByTestId('filter-todo').click()
   await page.getByTestId('toggle-grouped').click()
-  await page.getByTestId('search').fill('pate')
+  await page.getByTestId('omni').fill('pate')
   await expect(page.getByTestId('item')).toHaveCount(1)
 })

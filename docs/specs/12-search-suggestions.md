@@ -19,3 +19,23 @@
 ## Critères d'acceptation
 - Tests unitaires : normalisation, filtrage par requête, classement des suggestions.
 - Tests e2e : recherche (accents, combinaison avec « À acheter »), suggestions (historique, catalogue, clavier, préremplissage de la quantité).
+
+## Champ unique « Rechercher ou ajouter » (remplace les deux champs séparés)
+La recherche et l'ajout partagent **un seul champ** au-dessus de la liste.
+
+### Vue « Tout »
+- Taper filtre la liste en direct (recherche) **et** ouvre un menu de propositions :
+  1. les suggestions (historique + catalogue, voir plus haut) — **choisir une suggestion ajoute directement l'article** (quantité de l'historique si le champ « Qté » est vide) ;
+  2. en dernière ligne, **« ＋ Créer « <saisie> » [dans <groupe>] »** — absente si un article de même nom (insensible casse/accents) existe déjà dans la liste.
+- **Entrée** sans proposition active crée l'article saisi ; avec une proposition active, applique celle-ci. Après ajout : champ vidé (donc filtre réinitialisé), focus conservé.
+- Champ « Qté » optionnel à côté du champ, et bouton « Ajouter » (désactivé si le champ est vide ou si l'article existe déjà).
+- Si le filtre ne trouve rien : « Aucun article ne correspond — Entrée pour créer « <saisie> » ».
+
+### Associer un nouvel article à un groupe
+- Sous le champ, un **sélecteur « Groupe »** (affiché seulement s'il existe des groupes) : « Divers » par défaut. Il détermine le groupe de **tout article créé via ce champ** (suggestion ou « Créer »).
+- La ligne « Créer » rappelle le groupe cible (« Créer « Pâtes » dans Lasagnes »).
+- Le groupe sélectionné est conservé entre deux ajouts (on enchaîne les ingrédients d'une recette) ; s'il est supprimé, retour sur « Divers ».
+- Autres moyens, inchangés : bouton « ＋ » de l'en-tête d'un groupe (ajout direct dedans) et sélecteur de groupe à l'édition d'un article.
+
+### Vue « À acheter »
+- Le champ devient une **recherche seule** (pas de création, pas de suggestions, pas de « Qté », pas de sélecteur de groupe) — cf. spec 07.

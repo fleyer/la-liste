@@ -2,7 +2,7 @@ import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { repo } from '@/lib'
 import { CATALOG } from '@/lib/catalog'
-import { buildSections, counts, flattenSections, isAllDone, suggest, type HistoryEntry, type Suggestion } from '@/lib/logic'
+import { buildSections, counts, flattenSections, isAllDone, normalize, suggest, type HistoryEntry, type Suggestion } from '@/lib/logic'
 import type { Filter, Group, Item, List } from '@/lib/types'
 
 export const useDetail = defineStore('detail', () => {
@@ -36,6 +36,7 @@ export const useDetail = defineStore('detail', () => {
   }
   const flat = computed(() => filter.value === 'todo' && !grouped.value)
   const displaySections = computed(() => (flat.value ? flattenSections(sections.value) : sections.value))
+  const hasItem = (name: string) => items.value.some((i) => normalize(i.name) === normalize(name))
   const groupName = (id: string | null) => groups.value.find((g) => g.id === id)?.name ?? null
   const allDone = computed(() => isAllDone(items.value))
   const stats = computed(() => counts(items.value))
@@ -120,6 +121,6 @@ export const useDetail = defineStore('detail', () => {
   }
 
   function reset() { query.value = ''; list.value = null; groups.value = []; items.value = []; loading.value = true; notFound.value = false; error.value = '' }
-  return { list, groups, items, loading, notFound, error, sections, stats, filter, setFilter, allDone, grouped, setGrouped, flat, displaySections, groupName,
+  return { list, groups, items, loading, notFound, error, sections, stats, filter, setFilter, allDone, grouped, setGrouped, flat, displaySections, groupName, hasItem,
     query, loadHistory, suggestionsFor, load, addGroup, renameGroup, deleteGroup, checkGroup, addItem, toggle, updateItem, removeItem, setChecked, uncheckAll, rename, reset }
 })

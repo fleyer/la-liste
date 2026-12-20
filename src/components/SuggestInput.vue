@@ -2,49 +2,65 @@
 import { computed, ref, watch } from 'vue'
 import type { Suggestion } from '@/lib/logic'
 
-const props = defineProps<{ modelValue: string; suggestions: Suggestion[]; placeholder?: string }>()
-const emit = defineEmits<{ 'update:modelValue': [v: string]; pick: [s: Suggestion] }>()
+const props = defineProps<{
+  modelValue: string
+  suggestions: Suggestion[]
+  createLabel?: string | null // si défini : dernière ligne « Créer … »
+  placeholder?: string
+}>()
+const emit = defineEmits<{ 'update:modelValue': [v: string]; pick: [s: Suggestion]; create: [] }>()
+
+type Option = { kind: 'suggest'; s: Suggestion } | { kind: 'create'; label: string }
+const options = computed<Option[]>(() => [
+  ...props.suggestions.map((s): Option => ({ kind: 'suggest', s })),
+  ...(props.createLabel ? [{ kind: 'create', label: props.createLabel } as Option] : []),
+])
+
 const input = ref<HTMLInputElement | null>(null)
 const focused = ref(false)
 const dismissed = ref(false)
 const active = ref(-1)
 const uid = Math.random().toString(36).slice(2, 8)
-const open = computed(() => focused.value && !dismissed.value && props.suggestions.length > 0)
+const open = computed(() => focused.value && !dismissed.value && options.value.length > 0)
 
-watch(() => props.suggestions, () => { active.value = -1 })
+watch(options, () => { active.value = -1 })
 
 function onInput(e: Event) {
   dismissed.value = false
   emit('update:modelValue', (e.target as HTMLInputElement).value)
 }
-function pick(s: Suggestion) {
-  emit('pick', s); dismissed.value = true; active.value = -1
+function choose(o: Option) {
+  if (o.kind === 'suggest') emit('pick', o.s); else emit('create')
+  dismissed.value = true; active.value = -1
   input.value?.focus()
 }
 function onKey(e: KeyboardEvent) {
   if (e.key === 'Escape') { dismissed.value = true; active.value = -1; return }
+  const n = options.value.length
   if (!open.value) {
-    if (e.key === 'ArrowDown' && props.suggestions.length) { dismissed.value = false; active.value = 0; e.preventDefault() }
+    if (e.key === 'ArrowDown' && n) { dismissed.value = false; active.value = 0; e.preventDefault() }
     return
   }
-  const n = props.suggestions.length
   if (e.key === 'ArrowDown') { active.value = (active.value + 1) % n; e.preventDefault() }
   else if (e.key === 'ArrowUp') { active.value = (active.value - 1 + n) % n; e.preventDefault() }
-  else if (e.key === 'Enter' && active.value >= 0) { e.preventDefault(); pick(props.suggestions[active.value]) }
+  else if (e.key === 'Enter' && active.value >= 0) { e.preventDefault(); choose(options.value[active.value]) }
 }
 defineExpose({ focus: () => input.value?.focus() })
 </script>
 
 <template>
   <div class="suggest">
-    <input ref="input" :value="modelValue" :placeholder="placeholder" aria-label="Article" autocomplete="off"
+    <input ref="input" :value="modelValue" :placeholder="placeholder" aria-label="Rechercher ou ajouter un article"
+      type="search" autocomplete="off" enterkeyhint="done"
       role="combobox" aria-autocomplete="list" :aria-expanded="open" :aria-controls="`sg-${uid}`"
-      :aria-activedescendant="active >= 0 ? `sg-${uid}-${active}` : undefined" data-testid="add-name"
+      :aria-activedescendant="active >= 0 ? `sg-${uid}-${active}` : undefined" data-testid="omni"
       @input="onInput" @keydown="onKey" @focus="focused = true" @blur="focused = false" />
     <ul v-if="open" :id="`sg-${uid}`" class="suggest-list" role="listbox" data-testid="suggestions">
-      <li v-for="(s, i) in suggestions" :id="`sg-${uid}-${i}`" :key="s.name" role="option" :aria-selected="i === active"
-        :class="{ on: i === active }" data-testid="suggestion" @mousedown.prevent="pick(s)">
-        <span>{{ s.name }}</span><span v-if="s.quantity" class="muted">{{ s.quantity }}</span>
+      <li v-for="(o, i) in options" :id="`sg-${uid}-${i}`" :key="o.kind === 'suggest' ? o.s.name : 'create'" role="option"
+        :aria-selected="i === active" :class="{ on: i === active, create: o.kind === 'create' }"
+        :data-testid="o.kind === 'create' ? 'create-option' : 'suggestion'" @mousedown.prevent="choose(o)">
+        <template v-if="o.kind === 'suggest'"><span>{{ o.s.name }}</span><span v-if="o.s.quantity" class="muted">{{ o.s.quantity }}</span></template>
+        <span v-else>＋ {{ o.label }}</span>
       </li>
     </ul>
   </div>

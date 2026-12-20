@@ -9,10 +9,26 @@ import type { Suggestion } from '@/lib/logic'
 
 const props = defineProps<{ id: string }>()
 const d = useDetail()
-const name = ref(''); const qty = ref('')
+const qty = ref('')
+const targetGroup = ref('') // groupe cible des articles créés via le champ ('' = Divers)
 const nameInput = ref<InstanceType<typeof SuggestInput> | null>(null)
-const suggestions = computed(() => d.suggestionsFor(name.value))
-function pickSuggestion(s: Suggestion) { name.value = s.name; if (!qty.value && s.quantity) qty.value = s.quantity }
+const isAll = computed(() => d.filter === 'all')
+const text = computed(() => d.query.trim())
+const target = computed(() => (d.groups.some((g) => g.id === targetGroup.value) ? targetGroup.value : ''))
+const suggestions = computed(() => (isAll.value ? d.suggestionsFor(d.query) : []))
+const canCreate = computed(() => isAll.value && !!text.value && !d.hasItem(text.value))
+const createLabel = computed(() => {
+  if (!canCreate.value) return null
+  const g = d.groupName(target.value || null)
+  return `Créer « ${text.value} »${g ? ` dans ${g}` : ''}`
+})
+async function createItem(name: string, quantity: string) {
+  await d.addItem(name, quantity, target.value || null)
+  d.query = ''; qty.value = ''; nameInput.value?.focus()
+  void d.loadHistory()
+}
+const pickSuggestion = (s: Suggestion) => createItem(s.name, qty.value || s.quantity || '')
+const submit = () => { if (canCreate.value) void createItem(text.value, qty.value) }
 const renaming = ref(false); const title = ref('')
 const groupName = ref('')
 const showShare = ref(false)
@@ -32,11 +48,6 @@ onMounted(() => { start(); window.addEventListener('focus', onFocus) })
 onUnmounted(() => { off?.(); window.removeEventListener('focus', onFocus); d.reset() })
 watch(() => props.id, start)
 
-async function add() {
-  await d.addItem(name.value, qty.value)
-  name.value = ''; qty.value = ''; nameInput.value?.focus()
-  void d.loadHistory()
-}
 function startRename() { title.value = d.list?.name ?? ''; renaming.value = true }
 async function saveRename() { await d.rename(title.value); renaming.value = false }
 async function addGroup() { await d.addGroup(groupName.value); groupName.value = '' }
@@ -81,13 +92,24 @@ function removeGroup(id: string, n: string) {
           @click="d.setGrouped(!d.grouped)"><span class="dot" aria-hidden="true" />Grouper par recette</button>
       </div>
 
-      <input v-model="d.query" type="search" class="search" placeholder="🔍 Rechercher un article…" aria-label="Rechercher un article" data-testid="search" />
-
-      <form v-if="d.filter === 'all'" class="row" @submit.prevent="add">
-        <SuggestInput ref="nameInput" v-model="name" :suggestions="suggestions" placeholder="Ajouter un article…" @pick="pickSuggestion" />
-        <input v-model="qty" placeholder="Qté" aria-label="Quantité" class="qty-input" data-testid="add-qty" />
-        <button class="primary" data-testid="add-submit">Ajouter</button>
+      <form class="omni" novalidate @submit.prevent="submit">
+        <div class="row">
+          <SuggestInput ref="nameInput" v-model="d.query" :suggestions="suggestions" :create-label="createLabel"
+            :placeholder="isAll ? 'Rechercher ou ajouter un article…' : 'Rechercher un article…'"
+            @pick="pickSuggestion" @create="submit" />
+          <template v-if="isAll">
+            <input v-model="qty" placeholder="Qté" aria-label="Quantité" class="qty-input" data-testid="add-qty" />
+            <button class="primary" :disabled="!canCreate" data-testid="add-submit">Ajouter</button>
+          </template>
+        </div>
+        <label v-if="isAll && d.groups.length" class="target">Groupe
+          <select v-model="targetGroup" aria-label="Groupe de l'article à ajouter" data-testid="target-group">
+            <option value="">Divers</option>
+            <option v-for="g in d.groups" :key="g.id" :value="g.id">{{ g.name }}</option>
+          </select>
+        </label>
       </form>
+
       <p v-if="d.error" class="error" role="alert" data-testid="error">{{ d.error }}</p>
 
       <form v-if="d.filter === 'all'" class="row" @submit.prevent="addGroup">
@@ -97,7 +119,7 @@ function removeGroup(id: string, n: string) {
 
       <p v-if="d.filter === 'todo' && d.allDone" class="done" data-testid="all-done">Tout est pris 🎉</p>
 
-      <p v-if="d.query && !d.displaySections.length" class="muted" data-testid="no-match">Aucun article ne correspond.</p>
+      <p v-if="d.query && !d.displaySections.length" class="muted" data-testid="no-match">Aucun article ne correspond.<template v-if="canCreate"> Entrée pour créer « {{ text }} ».</template></p>
 
       <section v-for="s in d.displaySections" :key="key(s.group)" class="group" data-testid="group">
         <header v-if="!d.flat" class="group-head">

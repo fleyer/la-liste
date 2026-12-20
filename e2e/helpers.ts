@@ -13,7 +13,7 @@ export async function createList(page: Page, name: string) {
 }
 
 export async function addItem(page: Page, name: string, qty = '') {
-  await page.getByTestId('add-name').fill(name)
+  await page.getByTestId('omni').fill(name)
   if (qty) await page.getByTestId('add-qty').fill(qty)
   await page.getByTestId('add-submit').click()
   await expect(page.getByTestId('item-name').filter({ hasText: name })).toBeVisible()
