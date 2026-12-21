@@ -23,11 +23,10 @@ export const useAuth = defineStore('auth', () => {
     }
     return ready
   }
-  async function signIn() { await repo.signIn(); user.value = await repo.getUser() }
   async function requestEmailLogin(email: string) { await repo.requestEmailLogin(email) }
   async function verifyEmailCode(email: string, code: string) {
     await repo.verifyEmailCode(email, code); user.value = await repo.getUser()
   }
   async function signOut() { await repo.signOut(); user.value = null }
-  return { user, loading, linkError, init, signIn, requestEmailLogin, verifyEmailCode, signOut }
+  return { user, loading, linkError, init, requestEmailLogin, verifyEmailCode, signOut }
 })

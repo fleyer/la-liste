@@ -7,7 +7,6 @@ async function askCode(page: Page, email = 'moi@test.fr') {
 
 test('connexion par code à 6 chiffres', async ({ page }) => {
   await page.goto('/')
-  await expect(page.getByTestId('login')).toBeVisible() // Google visible
   await askCode(page)
   await expect(page.getByTestId('email-sent')).toContainText('moi@test.fr')
   await expect(page.getByTestId('resend')).toBeDisabled()
@@ -39,7 +38,7 @@ test('code incorrect puis expiré', async ({ page }) => {
   await expect(page.getByTestId('code-input')).toHaveValue('')
   await page.getByTestId('code-input').fill('000000')
   await expect(page.getByTestId('code-error')).toContainText('expiré')
-  await expect(page.getByTestId('login')).toHaveCount(0) // toujours non connecté
+  await expect(page.getByRole('heading', { name: 'Mes listes' })).toHaveCount(0) // toujours non connecté
 })
 
 test('limite d\'envoi atteinte', async ({ page }) => {

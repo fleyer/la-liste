@@ -23,11 +23,6 @@ export function createSupabaseRepo(): Repo {
       const { data } = supabase.auth.onAuthStateChange((_e, s) => cb(toUser(s?.user)))
       return () => data.subscription.unsubscribe()
     },
-    async signIn() {
-      // redirectTo = URL courante sans hash (fonctionne sous /<repo>/ et en local)
-      const redirectTo = location.origin + location.pathname
-      none(await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo } }))
-    },
     async requestEmailLogin(email) {
       const emailRedirectTo = location.origin + location.pathname
       const { error } = await supabase.auth.signInWithOtp({ email, options: { emailRedirectTo, shouldCreateUser: true } })

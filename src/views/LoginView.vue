@@ -6,11 +6,10 @@ import { useEmailLogin } from '@/lib/emailLogin'
 import { AUTH_MESSAGES, type AuthErrorCode } from '@/lib/authErrors'
 
 const auth = useAuth(); const route = useRoute(); const router = useRouter()
-const googleError = ref('')
 const notice = ref('')
 const redirect = computed(() => (typeof route.query.redirect === 'string' ? route.query.redirect : '/'))
 
-// mémorise la destination : l'OAuth Google et le lien e-mail quittent la page
+// mémorise la destination : le lien e-mail quitte la page
 const remember = () => sessionStorage.setItem('post-login', redirect.value)
 
 const mail = useEmailLogin(
@@ -20,15 +19,6 @@ const mail = useEmailLogin(
   },
   async () => { sessionStorage.removeItem('post-login'); await router.replace(redirect.value) },
 )
-
-async function google() {
-  googleError.value = ''
-  try {
-    remember()
-    await auth.signIn()
-    if (auth.user) { sessionStorage.removeItem('post-login'); await router.replace(redirect.value) }
-  } catch (e) { googleError.value = (e as Error).message }
-}
 
 onMounted(() => {
   const urlErr = sessionStorage.getItem('auth-url-error') as AuthErrorCode | null
@@ -46,13 +36,10 @@ onMounted(() => {
     <p v-if="notice" class="error" role="alert" data-testid="login-notice">{{ notice }}</p>
 
     <template v-if="mail.step.value === 'email'">
-      <button class="primary wide" data-testid="login" @click="google">Continuer avec Google</button>
-      <p v-if="googleError" class="error" role="alert">{{ googleError }}</p>
-      <p class="or muted">ou</p>
       <form class="stack" novalidate @submit.prevent="mail.submitEmail()">
         <input v-model="mail.email.value" type="email" inputmode="email" autocomplete="email" placeholder="vous@exemple.fr"
           aria-label="Adresse e-mail" data-testid="email-input" />
-        <button class="wide" :disabled="mail.busy.value" data-testid="email-submit">Recevoir un code</button>
+        <button class="primary wide" :disabled="mail.busy.value" data-testid="email-submit">Recevoir un code</button>
       </form>
       <p v-if="mail.error.value" class="error" role="alert" data-testid="email-error">{{ mail.error.value }}</p>
     </template>

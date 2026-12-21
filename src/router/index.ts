@@ -17,7 +17,7 @@ router.beforeEach(async (to) => {
   const auth = useAuth()
   await auth.init()
   if (auth.user) {
-    // retour d'OAuth : reprendre la destination mémorisée avant la redirection Google
+    // retour du lien e-mail : reprendre la destination mémorisée avant de quitter la page
     const dest = sessionStorage.getItem('post-login')
     if (dest) {
       sessionStorage.removeItem('post-login')

@@ -46,7 +46,6 @@ export function createMemoryRepo(storage: Pick<Storage, 'getItem' | 'setItem'> =
   return {
     async getUser() { return load().session ? ME : null },
     onAuthChange(cb) { authCbs.push(cb); return () => { authCbs = authCbs.filter((c) => c !== cb) } },
-    async signIn() { mutate((db) => { db.session = true }); authCbs.forEach((c) => c(ME)) },
     // Mock : code valide 123456 ; 000000 = expiré ; ratelimit@test.com = limite d'envoi atteinte
     async requestEmailLogin(email) {
       if (email.startsWith('ratelimit@')) throw new AuthFailure('rate_limit')

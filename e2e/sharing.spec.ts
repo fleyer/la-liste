@@ -1,9 +1,9 @@
 import { expect, test } from '@playwright/test'
-import { addItem, createList, login } from './helpers'
+import { addItem, createList, login, signIn } from './helpers'
 
 test('rejoindre une liste via un lien d\'invitation', async ({ page }) => {
   await page.goto('/#/join/demo-code') // non connecté → login → retour sur /join
-  await page.getByTestId('login').click()
+  await signIn(page)
   await expect(page.getByTestId('list-title')).toHaveText('Liste de Alex')
   await page.getByRole('link', { name: '← Listes' }).click()
   await expect(page.getByTestId('shared-badge')).toBeVisible()

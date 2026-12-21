@@ -4,7 +4,6 @@ export interface Repo {
   // auth
   getUser(): Promise<AppUser | null>
   onAuthChange(cb: (u: AppUser | null) => void): () => void
-  signIn(): Promise<void> // Google
   /** Envoie un e-mail contenant un code à 6 chiffres et un lien. Lève AuthFailure. */
   requestEmailLogin(email: string): Promise<void>
   /** Échange le code contre une session. Lève AuthFailure. */

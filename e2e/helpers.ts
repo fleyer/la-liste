@@ -1,8 +1,15 @@
 import { expect, type Page } from '@playwright/test'
 
+/** Depuis l'écran de connexion : e-mail puis code du mock. */
+export async function signIn(page: Page) {
+  await page.getByTestId('email-input').fill('moi@test.fr')
+  await page.getByTestId('email-submit').click()
+  await page.getByTestId('code-input').fill('123456')
+}
+
 export async function login(page: Page) {
   await page.goto('/')
-  await page.getByTestId('login').click()
+  await signIn(page)
   await expect(page.getByRole('heading', { name: 'Mes listes' })).toBeVisible()
 }
 

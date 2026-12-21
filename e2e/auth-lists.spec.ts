@@ -3,7 +3,7 @@ import { createList, login } from './helpers'
 
 test('redirige vers /login si non connecté', async ({ page }) => {
   await page.goto('/#/list/xyz')
-  await expect(page.getByTestId('login')).toBeVisible()
+  await expect(page.getByTestId('email-input')).toBeVisible()
 })
 
 test('connexion, création, renommage, suppression de liste', async ({ page }) => {
@@ -24,7 +24,7 @@ test('connexion, création, renommage, suppression de liste', async ({ page }) =
 test('déconnexion', async ({ page }) => {
   await login(page)
   await page.getByTestId('logout').click()
-  await expect(page.getByTestId('login')).toBeVisible()
+  await expect(page.getByTestId('email-input')).toBeVisible()
 })
 
 test('la session persiste au rechargement', async ({ page }) => {

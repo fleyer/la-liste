@@ -1,29 +1,22 @@
 # 03 — Authentification
 
-Deux modes de connexion, tous deux fournis par **Supabase Auth** (aucun mot de passe géré par l'application) :
-1. **Google OAuth**
-2. **E-mail sans mot de passe** : **code à 6 chiffres** (méthode principale) + **lien magique** (complément)
+Connexion par **e-mail sans mot de passe**, fournie par **Supabase Auth** (aucun mot de passe géré par l'application) : **code à 6 chiffres** (méthode principale) + **lien magique** (complément).
 
 ## Exigences communes
-- Store Pinia `auth` : `user`, `loading`, `signInWithGoogle()`, `requestEmailLogin(email)`, `verifyEmailCode(email, code)`, `signOut()` ; initialisation via `getSession()` + `onAuthStateChange`.
-- Route guard : toutes les routes sauf `/login` exigent une session ; retour à la route demandée après login (y compris `/join/:code`), quel que soit le mode de connexion.
+- Store Pinia `auth` : `user`, `loading`, `requestEmailLogin(email)`, `verifyEmailCode(email, code)`, `signOut()` ; initialisation via `getSession()` + `onAuthStateChange`.
+- Route guard : toutes les routes sauf `/login` exigent une session ; retour à la route demandée après login (y compris `/join/:code`).
 - Header : avatar/nom (ou e-mail si pas de nom) + bouton déconnexion.
-- Une personne se connectant avec le même e-mail via Google ou par e-mail obtient le **même compte** (liaison automatique par e-mail côté Supabase).
 
-## Mode 1 — Google OAuth
-- `supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo } })`.
-- `redirectTo` = `origin + pathname` (sans hash), compatible sous-chemin GitHub Pages et hash router.
-
-## Mode 2 — E-mail : code à 6 chiffres + lien magique
+## E-mail : code à 6 chiffres + lien magique
 
 ### Pourquoi un code en méthode principale
 Le flux PKCE impose que le lien soit ouvert dans le **même navigateur** que la demande (le `code_verifier` est stocké localement). Cela échoue notamment : PWA installée (stockage séparé de Safari sur iOS), navigateur intégré d'une app mail, lien demandé sur ordinateur et ouvert sur téléphone. Le **code saisi dans l'app** n'a pas cette contrainte : il fonctionne dans la PWA comme dans n'importe quel navigateur.
 
 ### Parcours
-1. Écran de login : bouton Google, séparateur « ou », champ e-mail + bouton « Recevoir un code ».
+1. Écran de login : champ e-mail + bouton « Recevoir un code ».
 2. Appel : `supabase.auth.signInWithOtp({ email, options: { emailRedirectTo, shouldCreateUser: true } })`, avec `emailRedirectTo = origin + pathname`. Un seul e-mail est envoyé, contenant **le code et le lien**.
 3. L'écran passe à l'étape « Saisissez le code reçu à <email> » : champ de 6 chiffres (`inputmode="numeric"`, `autocomplete="one-time-code"` pour l'autofill SMS/mail mobile), bouton « Valider », lien « Changer d'e-mail ».
-4. Validation : `supabase.auth.verifyOtp({ email, token, type: 'email' })`. Succès → session créée, redirection vers la destination mémorisée (`post-login`, comme pour Google).
+4. Validation : `supabase.auth.verifyOtp({ email, token, type: 'email' })`. Succès → session créée, redirection vers la destination mémorisée (`post-login`).
 5. En parallèle, le lien de l'e-mail reste valable s'il est ouvert dans le même navigateur : la session est alors créée automatiquement et l'écran de saisie se ferme.
 
 ### Règles
@@ -47,7 +40,7 @@ Le flux PKCE impose que le lien soit ouvert dans le **même navigateur** que la 
 - Le mock respecte le délai de renvoi et la validation d'e-mail.
 
 ## Critères d'acceptation
-- Non connecté → redirigé vers `/login` avec Google et e-mail visibles.
+- Non connecté → redirigé vers `/login` avec le champ e-mail visible.
 - E-mail invalide → erreur, aucun appel réseau.
 - E-mail valide → étape de saisie du code ; « Renvoyer » désactivé puis réactivé après 60 s.
 - Code correct → connecté et arrivé sur la page initialement demandée (ex. `/join/:code`) ; code incorrect/expiré → message adapté, aucune session.
