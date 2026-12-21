@@ -5,7 +5,7 @@ Connexion par **e-mail sans mot de passe**, fournie par **Supabase Auth** (aucun
 ## Exigences communes
 - Store Pinia `auth` : `user`, `loading`, `requestEmailLogin(email)`, `signOut()` ; initialisation via `getSession()` + `onAuthStateChange`.
 - Route guard : toutes les routes sauf `/login` exigent une session ; retour à la route demandée après login (y compris `/join/:code`).
-- Header : avatar/nom (ou e-mail si pas de nom) + bouton déconnexion.
+- Header : avatar/nom (ou e-mail si pas de nom) + bouton déconnexion. Sous 600 px de large, nom et déconnexion sont repliés dans un menu « ☰ » (fermé par Échap, clic à l'extérieur ou changement de page).
 
 ## Parcours
 1. Écran de login : champ e-mail + bouton « Recevoir un lien ».
