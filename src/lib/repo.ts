@@ -1,4 +1,4 @@
-import type { AppUser, Group, Item, List, ListDetail, ListSummary, Member } from './types'
+import type { AppUser, Change, Group, Item, List, ListDetail, ListSummary, Member } from './types'
 
 export interface Repo {
   // auth
@@ -31,6 +31,6 @@ export interface Repo {
   fetchMembers(listId: string): Promise<Member[]>
   removeMember(listId: string, userId: string): Promise<void>
   regenerateCode(listId: string): Promise<string>
-  // realtime : le callback signale « quelque chose a changé » (listId null = vue d'accueil)
-  subscribe(listId: string | null, cb: () => void): () => void
+  // realtime : le callback reçoit la ligne modifiée, ou rien s'il faut tout recharger (listId null = vue d'accueil)
+  subscribe(listId: string | null, cb: (change?: Change) => void): () => void
 }

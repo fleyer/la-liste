@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { repo } from '@/lib'
+import { debounce } from '@/lib/debounce'
+import type { Change } from '@/lib/types'
 import { useDetail } from '@/stores/detail'
 import ItemRow from '@/components/ItemRow.vue'
 import SharePanel from '@/components/SharePanel.vue'
@@ -25,7 +27,6 @@ const createLabel = computed(() => {
 async function createItem(name: string, quantity: string) {
   await d.addItem(name, quantity, target.value || null)
   d.query = ''; qty.value = ''; nameInput.value?.focus()
-  void d.loadHistory()
 }
 const pickSuggestion = (s: Suggestion) => createItem(s.name, qty.value || s.quantity || '')
 const submit = () => { if (canCreate.value) void createItem(text.value, qty.value) }
@@ -39,13 +40,18 @@ const inName = ref('')
 const key = (g: { id: string } | null) => g?.id ?? 'none'
 
 let off: (() => void) | null = null
+// temps réel et retour de visibilité partagent le même regroupement : un seul rechargement s'ils coïncident
+const reload = debounce(() => { void d.load(props.id); void share.value?.loadMembers() })
+// une ligne modifiée est fusionnée dans le store ; sinon rechargement complet
+const onChange = (change?: Change) => { if (!change || !d.applyChange(change)) reload() }
 function start() {
-  off?.(); d.reset(); void d.load(props.id); void d.loadHistory()
-  off = repo.subscribe(props.id, () => { void d.load(props.id); void share.value?.loadMembers() })
+  off?.(); reload.cancel(); d.reset(); void d.load(props.id); void d.loadHistory()
+  off = repo.subscribe(props.id, onChange)
 }
-const onFocus = () => void d.load(props.id)
-onMounted(() => { start(); window.addEventListener('focus', onFocus) })
-onUnmounted(() => { off?.(); window.removeEventListener('focus', onFocus); d.reset() })
+// filet de sécurité : au retour sur l'onglet (pas au simple focus, qui se déclenche dès qu'on revient des outils de développement)
+const onVisible = () => { if (document.visibilityState === 'visible') reload() }
+onMounted(() => { start(); document.addEventListener('visibilitychange', onVisible) })
+onUnmounted(() => { off?.(); document.removeEventListener('visibilitychange', onVisible); reload.cancel(); d.reset() })
 watch(() => props.id, start)
 
 function startRename() { title.value = d.list?.name ?? ''; renaming.value = true }

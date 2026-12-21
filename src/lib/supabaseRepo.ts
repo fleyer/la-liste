@@ -1,5 +1,5 @@
 import type { Repo } from './repo'
-import type { AppUser, Group, Item, List, ListSummary, Member } from './types'
+import type { AppUser, Change, Group, Item, List, ListSummary, Member } from './types'
 import { supabase } from './supabase'
 import type { User } from '@supabase/supabase-js'
 import { mapSupabaseAuthError } from './authErrors'
@@ -90,12 +90,29 @@ export function createSupabaseRepo(): Repo {
 
     subscribe(listId, cb) {
       const ch = supabase.channel(`rt-${listId ?? 'home'}-${Math.random().toString(36).slice(2)}`)
-      const tables = listId ? ['items', 'groups', 'list_members'] : ['lists', 'list_members', 'items']
-      for (const table of tables) {
-        const filter = listId && table !== 'lists' ? { filter: `list_id=eq.${listId}` } : {}
-        ch.on('postgres_changes', { event: '*', schema: 'public', table, ...filter }, () => cb())
+      const on = (table: Change['table'], event: '*' | Change['type'], filter?: string) =>
+        ch.on('postgres_changes', { event: event as '*', schema: 'public', table, ...(filter ? { filter } : {}) }, (p) => {
+          const row = (p.eventType === 'DELETE' ? p.old : p.new) as Change['row']
+          // accueil (compteurs agrégés) ou événement en erreur : rechargement complet
+          cb(listId && !p.errors?.length ? { table, type: p.eventType, row } : undefined)
+        })
+      if (listId) {
+        for (const table of ['items', 'groups', 'list_members'] as const) {
+          on(table, 'INSERT', `list_id=eq.${listId}`)
+          on(table, 'UPDATE', `list_id=eq.${listId}`)
+          on(table, 'DELETE') // Supabase ne sait pas filtrer les suppressions
+        }
+        on('lists', 'UPDATE', `id=eq.${listId}`)
+      } else {
+        for (const table of ['lists', 'list_members', 'items'] as const) on(table, '*')
       }
-      ch.subscribe()
+      // après une coupure, des événements ont pu être perdus : on recharge à la reconnexion
+      let joined = false
+      ch.subscribe((status) => {
+        if (status !== 'SUBSCRIBED') return
+        if (joined) cb()
+        joined = true
+      })
       return () => { void supabase.removeChannel(ch) }
     },
   }

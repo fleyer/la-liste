@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { repo } from '@/lib'
+import { debounce } from '@/lib/debounce'
 import type { ListSummary } from '@/lib/types'
 
 export const useLists = defineStore('lists', () => {
@@ -22,7 +23,9 @@ export const useLists = defineStore('lists', () => {
   let off: (() => void) | null = null
   function watch() {
     stop(); loading.value = true; void load()
-    off = repo.subscribe(null, () => void load())
+    const reload = debounce(() => void load())
+    const unsubscribe = repo.subscribe(null, reload)
+    off = () => { reload.cancel(); unsubscribe() }
   }
   function stop() { off?.(); off = null }
   return { lists, loading, error, load, create, rename, remove, watch, stop }

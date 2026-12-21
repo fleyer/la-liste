@@ -16,9 +16,9 @@ async function remove(id: string, n: string) {
   if (!confirm(`Supprimer la liste « ${n} » et tout son contenu ?`)) return
   try { await store.remove(id) } catch (e) { err.value = (e as Error).message }
 }
-const onFocus = () => void store.load()
-onMounted(() => { store.watch(); window.addEventListener('focus', onFocus) })
-onUnmounted(() => { store.stop(); window.removeEventListener('focus', onFocus) })
+const onVisible = () => { if (document.visibilityState === 'visible') void store.load() }
+onMounted(() => { store.watch(); document.addEventListener('visibilitychange', onVisible) })
+onUnmounted(() => { store.stop(); document.removeEventListener('visibilitychange', onVisible) })
 </script>
 
 <template>

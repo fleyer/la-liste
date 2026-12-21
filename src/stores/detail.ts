@@ -3,7 +3,7 @@ import { computed, ref } from 'vue'
 import { repo } from '@/lib'
 import { CATALOG } from '@/lib/catalog'
 import { buildSections, counts, flattenSections, isAllDone, normalize, suggest, type HistoryEntry, type Suggestion } from '@/lib/logic'
-import type { Filter, Group, Item, List } from '@/lib/types'
+import type { Change, Filter, Group, Item, List } from '@/lib/types'
 
 export const useDetail = defineStore('detail', () => {
   const list = ref<List | null>(null)
@@ -53,6 +53,25 @@ export const useDetail = defineStore('detail', () => {
     finally { loading.value = false }
   }
 
+  /** Remplace (ou ajoute) la ligne de même id ; la retire pour un DELETE. */
+  function mergeRow<T extends { id: string; list_id: string }>(rows: T[], { type, row }: Change): T[] {
+    if (type === 'DELETE') return rows.filter((r) => r.id !== row.id)
+    if (row.list_id !== list.value?.id) return rows
+    const next = row as unknown as T
+    return rows.some((r) => r.id === next.id) ? rows.map((r) => (r.id === next.id ? next : r)) : [...rows, next]
+  }
+  /** Applique un événement temps réel. `false` : impossible localement, il faut recharger. */
+  function applyChange(change: Change): boolean {
+    if (loading.value || !list.value) return false
+    const { table, row, type } = change
+    if (table === 'items') items.value = mergeRow(items.value, change)
+    else if (table === 'groups') groups.value = mergeRow(groups.value, change)
+    else if (table === 'lists') { if (row.id === list.value.id) list.value = row as unknown as List }
+    // membres : droits d'accès et noms viennent du serveur (les DELETE d'autres listes sont ignorés)
+    else return type === 'DELETE' && row.list_id !== list.value.id
+    return true
+  }
+
   /** Applique une mise à jour optimiste ; rollback + message si le serveur refuse. */
   async function optimistic(apply: () => void, call: () => Promise<unknown>) {
     const snap = { g: groups.value, i: items.value }
@@ -66,6 +85,7 @@ export const useDetail = defineStore('detail', () => {
     try {
       const it = await repo.addItem(list.value.id, name.trim(), quantity?.trim() || null, groupId)
       if (!items.value.some((x) => x.id === it.id)) items.value = [...items.value, it]
+      history.value = [{ name: it.name, quantity: it.quantity }, ...history.value] // évite de recharger l'historique
     } catch (e) { error.value = (e as Error).message }
   }
   const patchLocal = (id: string, p: Partial<Item>) => {
@@ -123,5 +143,5 @@ export const useDetail = defineStore('detail', () => {
 
   function reset() { query.value = ''; list.value = null; groups.value = []; items.value = []; loading.value = true; notFound.value = false; error.value = '' }
   return { list, groups, items, loading, notFound, error, sections, stats, filter, setFilter, allDone, grouped, setGrouped, flat, displaySections, groupName, hasItem,
-    query, loadHistory, suggestionsFor, load, addGroup, renameGroup, deleteGroup, checkGroup, addItem, toggle, updateItem, removeItem, setChecked, uncheckAll, rename, reset }
+    query, applyChange, loadHistory, suggestionsFor, load, addGroup, renameGroup, deleteGroup, checkGroup, addItem, toggle, updateItem, removeItem, setChecked, uncheckAll, rename, reset }
 })

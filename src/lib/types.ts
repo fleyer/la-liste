@@ -9,3 +9,10 @@ export interface Item {
 export interface Member { user_id: string; display_name: string | null; avatar_url: string | null; is_owner: boolean }
 export interface ListDetail { list: List; groups: Group[]; items: Item[] }
 export type Filter = 'all' | 'todo'
+
+/** Ligne modifiée, reçue du temps réel. Pour un DELETE, `row` ne contient que la clé primaire. */
+export interface Change {
+  table: 'lists' | 'groups' | 'items' | 'list_members'
+  type: 'INSERT' | 'UPDATE' | 'DELETE'
+  row: Record<string, unknown>
+}
