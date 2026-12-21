@@ -20,6 +20,7 @@ Application web de liste de courses partagée.
 | 10 | [Déploiement](10-deployment.md) | GitHub Pages + guide Supabase |
 | 11 | [PWA](11-pwa.md) | Manifest, icônes, service worker, installable |
 | 12 | [Recherche et suggestions](12-search-suggestions.md) | Recherche d'article, autocomplétion à l'ajout |
+| 13 | [Thème clair / sombre](13-theme.md) | Toggle clair/sombre, valeur du système ou du localStorage |
 
 ## Principes
 - Mobile first (usage en magasin), un seul écran principal par liste.

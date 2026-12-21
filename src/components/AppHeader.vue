@@ -1,9 +1,16 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref, watch } from 'vue'
 import { useAuth } from '@/stores/auth'
+import { applyTheme, currentTheme, storedTheme, type Theme } from '@/lib/theme'
 import { useRoute, useRouter } from 'vue-router'
 const auth = useAuth(); const router = useRouter(); const route = useRoute()
 async function out() { await auth.signOut(); await router.replace('/login') }
+
+// thème affiché : choix mémorisé, sinon réglage du système (suivi en direct tant qu'aucun choix n'est fait)
+const theme = ref<Theme>(currentTheme())
+const toggleTheme = () => { theme.value = theme.value === 'dark' ? 'light' : 'dark'; applyTheme(theme.value) }
+const media = typeof matchMedia === 'function' ? matchMedia('(prefers-color-scheme: dark)') : null
+const onSystem = () => { if (!storedTheme()) theme.value = currentTheme() }
 
 // petit écran : nom et déconnexion sont repliés dans un menu (affichés en ligne sinon, voir style.css)
 const open = ref(false)
@@ -11,13 +18,15 @@ const who = ref<HTMLElement | null>(null)
 watch(() => route.fullPath, () => { open.value = false })
 const onPointer = (e: Event) => { if (!who.value?.contains(e.target as Node)) open.value = false }
 const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') open.value = false }
-onMounted(() => { document.addEventListener('pointerdown', onPointer); document.addEventListener('keydown', onKey) })
-onUnmounted(() => { document.removeEventListener('pointerdown', onPointer); document.removeEventListener('keydown', onKey) })
+onMounted(() => { media?.addEventListener('change', onSystem); document.addEventListener('pointerdown', onPointer); document.addEventListener('keydown', onKey) })
+onUnmounted(() => { media?.removeEventListener('change', onSystem); document.removeEventListener('pointerdown', onPointer); document.removeEventListener('keydown', onKey) })
 </script>
 
 <template>
   <header class="app-header">
     <RouterLink to="/" class="brand">🛒 Courses</RouterLink>
+    <button class="toggle-pill theme-toggle" :class="{ on: theme === 'dark' }" role="switch" :aria-checked="theme === 'dark'"
+      aria-label="Thème sombre" data-testid="theme-toggle" @click="toggleTheme">{{ theme === 'dark' ? '🌙 Sombre' : '☀️ Clair' }}<span class="dot"></span></button>
     <div v-if="auth.user" ref="who" class="who">
       <button class="menu-toggle" aria-label="Menu du compte" aria-controls="account-menu" :aria-expanded="open"
         data-testid="menu-toggle" @click="open = !open">☰</button>

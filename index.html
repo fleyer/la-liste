@@ -13,6 +13,16 @@
     <meta name="apple-mobile-web-app-title" content="Courses" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <title>Liste de courses</title>
+    <style>
+      /* fond critique, avant le chargement de style.css (injecté par JS en dev) : mêmes valeurs que --bg */
+      html { background: #f6f7f9; color-scheme: light }
+      html[data-theme=dark] { background: #111418; color-scheme: dark }
+      @media (prefers-color-scheme: dark) { html:not([data-theme]) { background: #111418; color-scheme: dark } }
+    </style>
+    <script>
+      // applique le thème choisi avant le premier rendu (évite le flash clair)
+      try { var t = localStorage.getItem('theme'); if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t) } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="app"></div>
