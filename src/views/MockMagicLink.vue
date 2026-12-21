@@ -5,7 +5,7 @@ import { useRouter } from 'vue-router'
 import { useAuth } from '@/stores/auth'
 const auth = useAuth(); const router = useRouter()
 onMounted(async () => {
-  await auth.verifyEmailCode('mock@test.com', '123456')
+  await auth.followMockLink()
   await router.replace('/')
 })
 </script>

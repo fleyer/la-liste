@@ -1,13 +1,12 @@
-export type AuthErrorCode = 'invalid_code' | 'expired' | 'rate_limit' | 'invalid_email' | 'other'
+export type AuthErrorCode = 'expired' | 'rate_limit' | 'invalid_email' | 'other'
 
 export class AuthFailure extends Error {
   constructor(public code: AuthErrorCode, message: string = code) { super(message) }
 }
 
 export const AUTH_MESSAGES: Record<AuthErrorCode, string> = {
-  invalid_code: 'Code incorrect.',
-  expired: 'Code incorrect ou expiré. Vérifiez-le ou demandez-en un nouveau.',
-  rate_limit: "Trop de demandes. Patientez un peu avant de redemander un code.",
+  expired: 'Ce lien a expiré. Demandez-en un nouveau.',
+  rate_limit: "Trop de demandes. Patientez un peu avant de redemander un lien.",
   invalid_email: 'Adresse e-mail invalide.',
   other: 'Une erreur est survenue. Réessayez.',
 }

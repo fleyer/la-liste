@@ -4,10 +4,10 @@ export interface Repo {
   // auth
   getUser(): Promise<AppUser | null>
   onAuthChange(cb: (u: AppUser | null) => void): () => void
-  /** Envoie un e-mail contenant un code à 6 chiffres et un lien. Lève AuthFailure. */
+  /** Envoie un e-mail contenant un lien de connexion. Lève AuthFailure. */
   requestEmailLogin(email: string): Promise<void>
-  /** Échange le code contre une session. Lève AuthFailure. */
-  verifyEmailCode(email: string, code: string): Promise<void>
+  /** Mode mock uniquement : simule le clic sur le lien. */
+  followMockLink?(): Promise<void>
   signOut(): Promise<void>
   // lists
   fetchLists(): Promise<ListSummary[]>

@@ -18,9 +18,9 @@ router.beforeEach(async (to) => {
   await auth.init()
   if (auth.user) {
     // retour du lien e-mail : reprendre la destination mémorisée avant de quitter la page
-    const dest = sessionStorage.getItem('post-login')
+    const dest = localStorage.getItem('post-login')
     if (dest) {
-      sessionStorage.removeItem('post-login')
+      localStorage.removeItem('post-login')
       if (dest !== to.fullPath) return dest
     }
     if (to.path === '/login') return '/'

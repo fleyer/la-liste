@@ -1,10 +1,11 @@
 import { expect, type Page } from '@playwright/test'
 
-/** Depuis l'écran de connexion : e-mail puis code du mock. */
+/** Depuis l'écran de connexion : e-mail puis clic (simulé) sur le lien. */
 export async function signIn(page: Page) {
   await page.getByTestId('email-input').fill('moi@test.fr')
   await page.getByTestId('email-submit').click()
-  await page.getByTestId('code-input').fill('123456')
+  await expect(page.getByTestId('email-sent')).toBeVisible()
+  await page.goto('/#/auth/mock')
 }
 
 export async function login(page: Page) {

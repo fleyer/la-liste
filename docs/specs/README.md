@@ -10,7 +10,7 @@ Application web de liste de courses partagée.
 |---|------|--------|
 | 01 | [Socle projet](01-project-setup.md) | Vite/Vue/TS, structure, config env |
 | 02 | [Base de données](02-database.md) | Schéma SQL, RLS, RPC |
-| 03 | [Authentification](03-auth.md) | E-mail (code à 6 chiffres + lien) via Supabase |
+| 03 | [Authentification](03-auth.md) | E-mail (lien magique) via Supabase |
 | 04 | [Listes](04-lists.md) | CRUD des listes de courses |
 | 05 | [Articles](05-items.md) | Ajout, coche, suppression |
 | 06 | [Groupes / recettes](06-groups.md) | Regrouper des articles |

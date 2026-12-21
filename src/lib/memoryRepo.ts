@@ -46,15 +46,11 @@ export function createMemoryRepo(storage: Pick<Storage, 'getItem' | 'setItem'> =
   return {
     async getUser() { return load().session ? ME : null },
     onAuthChange(cb) { authCbs.push(cb); return () => { authCbs = authCbs.filter((c) => c !== cb) } },
-    // Mock : code valide 123456 ; 000000 = expiré ; ratelimit@test.com = limite d'envoi atteinte
+    // Mock : ratelimit@test.com = limite d'envoi atteinte
     async requestEmailLogin(email) {
       if (email.startsWith('ratelimit@')) throw new AuthFailure('rate_limit')
     },
-    async verifyEmailCode(_email, code) {
-      if (code === '000000') throw new AuthFailure('expired')
-      if (code !== '123456') throw new AuthFailure('invalid_code')
-      mutate((db) => { db.session = true }); authCbs.forEach((c) => c(ME))
-    },
+    async followMockLink() { mutate((db) => { db.session = true }); authCbs.forEach((c) => c(ME)) },
     async signOut() { mutate((db) => { db.session = false }); authCbs.forEach((c) => c(null)) },
 
     async fetchLists() {

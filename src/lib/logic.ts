@@ -103,6 +103,3 @@ export function suggest(
 export const normalizeEmail = (s: string) => s.trim().toLowerCase()
 export const isValidEmail = (s: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(normalizeEmail(s))
 
-/** Retire espaces/tirets (collage « 123 456 ») ; renvoie les chiffres saisis, max 6. */
-export const cleanCode = (s: string) => s.replace(/[\s-]/g, '').replace(/\D/g, '').slice(0, 6)
-export const isCompleteCode = (s: string) => /^\d{6}$/.test(s)

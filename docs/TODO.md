@@ -11,12 +11,11 @@ Détails pas à pas : [`SETUP.md`](SETUP.md). Cochez au fur et à mesure.
   - [ ] Site URL = `https://<utilisateur>.github.io/<depot>/`
   - [ ] Redirect URLs : cette même URL + `http://localhost:5173/`
 
-## 2. Connexion par e-mail (code à 6 chiffres + lien)
+## 2. Connexion par e-mail (lien magique)
 - [ ] Supabase → Providers → Email : activé, « Confirm email » activé
-- [ ] Email Templates → **Magic Link** : texte en français avec `{{ .Token }}` (code, en gros) et `{{ .ConfirmationURL }}` (lien)
-- [ ] Vérifier longueur du code (6) et durée de validité (1 h)
+- [ ] Email Templates → **Confirm signup** et **Magic Link** : contiennent `{{ .ConfirmationURL }}`
 - [ ] Choisir et créer un **SMTP gratuit** (Resend, Brevo, ou Gmail + mot de passe d'application) puis le saisir dans Authentication → SMTP Settings (**uniquement dans le tableau de bord**, jamais dans le dépôt)
-- [ ] Tester : le mail arrive (vérifier les spams), le code fonctionne
+- [ ] Tester : le mail arrive (vérifier les spams), le lien connecte
 
 ## 3. GitHub
 - [ ] Créer le dépôt GitHub (**public** pour Pages gratuit) et ajouter le remote
@@ -32,7 +31,6 @@ Détails pas à pas : [`SETUP.md`](SETUP.md). Cochez au fur et à mesure.
 - [ ] **RLS** : un compte non membre ne voit pas la liste (accès direct à `#/list/<id>` → « introuvable »)
 - [ ] Un membre non propriétaire ne peut pas supprimer la liste
 - [ ] Installer la PWA (Android : « Installer l'application » ; iOS : Partager → « Sur l'écran d'accueil »), vérifier icône, plein écran, ouverture hors-ligne
-- [ ] Connexion par code **dans la PWA installée** (iPhone en particulier)
 - [ ] Lighthouse (Chrome DevTools) : critère « Installable » OK
 
 ## 5. À surveiller dans la durée
@@ -41,5 +39,5 @@ Détails pas à pas : [`SETUP.md`](SETUP.md). Cochez au fur et à mesure.
 - [ ] Ne jamais committer `.env`, la clé `service_role` ni les identifiants SMTP
 
 ## Côté développement (pas pour vous)
-- Connexion par code à 6 chiffres / lien : **implémentée** (spec 03). Le comportement réel avec Supabase (envoi, `verifyOtp`, messages d'erreur) reste à valider avec votre projet : voir §2 et §4.
+- Connexion par lien magique : **implémentée** (spec 03). Le comportement réel avec Supabase (envoi, lien, messages d'erreur) reste à valider avec votre projet : voir §2 et §4.
 - TypeScript est volontairement resté en 6.0.3 : la 7.x est incompatible avec `vue-tsc` (à reprendre quand vue-tsc le supportera).

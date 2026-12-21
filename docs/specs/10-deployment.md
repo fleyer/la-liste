@@ -8,7 +8,7 @@
 ## Guide `docs/SETUP.md`
 1. Créer un projet Supabase (offre gratuite).
 2. Exécuter `supabase/schema.sql`.
-3. Activer le provider **Email** (code à 6 chiffres + lien) ; personnaliser le template « Magic Link » (avec `{{ .Token }}` et `{{ .ConfirmationURL }}`) ; configurer un **SMTP personnalisé** gratuit pour un volume d'envoi réel (voir spec 03).
+3. Activer le provider **Email** (lien magique) ; vérifier que les templates contiennent `{{ .ConfirmationURL }}` ; configurer un **SMTP personnalisé** gratuit pour un volume d'envoi réel (voir spec 03).
 4. Supabase → Auth → URL Configuration : Site URL = URL GitHub Pages ; ajouter `http://localhost:5173` aux Redirect URLs.
 5. Renseigner les variables dans GitHub, activer Pages (source : GitHub Actions).
 

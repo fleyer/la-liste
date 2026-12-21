@@ -28,10 +28,6 @@ export function createSupabaseRepo(): Repo {
       const { error } = await supabase.auth.signInWithOtp({ email, options: { emailRedirectTo, shouldCreateUser: true } })
       if (error) throw mapSupabaseAuthError(error)
     },
-    async verifyEmailCode(email, code) {
-      const { error } = await supabase.auth.verifyOtp({ email, token: code, type: 'email' })
-      if (error) throw mapSupabaseAuthError(error)
-    },
     async signOut() { none(await supabase.auth.signOut()) },
 
     async fetchLists() {

@@ -9,7 +9,7 @@ function storage() {
 
 describe('memoryRepo', () => {
   let repo: Repo
-  beforeEach(async () => { repo = createMemoryRepo(storage()); await repo.verifyEmailCode('moi@test.fr', '123456') })
+  beforeEach(async () => { repo = createMemoryRepo(storage()); await repo.followMockLink!() })
 
   it('auth', async () => {
     expect(await repo.getUser()).not.toBeNull()
