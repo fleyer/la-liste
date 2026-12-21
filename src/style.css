@@ -21,16 +21,11 @@ input, select { font: inherit; border: 1px solid var(--border); border-radius: 8
 .app-header { display:flex; justify-content: space-between; align-items:center; padding:.6rem 1rem; background:var(--card); border-bottom:1px solid var(--border); position: sticky; top:0; z-index:5; }
 .brand { font-weight: 700; color: var(--green); text-decoration: none; }
 .who { position:relative; font-size:.9rem; }
-.account { display:flex; gap:.5rem; align-items:center; }
 .account img { width: 28px; height: 28px; border-radius: 50%; }
-.menu-toggle { display:none; }
-@media (max-width: 600px) {
-  .menu-toggle { display:block; }
-  .account { display:none; }
-  .account.open { display:flex; flex-direction:column; align-items:stretch; text-align:center; position:absolute; top:calc(100% + .4rem); right:0;
-    min-width:12rem; max-width:calc(100vw - 2rem); overflow-wrap:anywhere; padding:.7rem; background:var(--card); border:1px solid var(--border); border-radius:10px; box-shadow:0 6px 18px var(--shadow); }
-  .account.open img { align-self:center; }
-}
+.account { display:none; gap:.5rem; align-items:center; }
+.account.open { display:flex; flex-direction:column; align-items:stretch; text-align:center; position:absolute; top:calc(100% + .4rem); right:0;
+  min-width:12rem; max-width:calc(100vw - 2rem); overflow-wrap:anywhere; padding:.7rem; background:var(--card); border:1px solid var(--border); border-radius:10px; box-shadow:0 6px 18px var(--shadow); }
+.account.open img { align-self:center; }
 .page { max-width: 640px; margin: 0 auto; padding: 1rem; }
 .row { display:flex; gap:.5rem; margin: .5rem 0; }
 .row input { flex:1; min-width:0; }

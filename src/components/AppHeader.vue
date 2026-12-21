@@ -12,7 +12,7 @@ const toggleTheme = () => { theme.value = theme.value === 'dark' ? 'light' : 'da
 const media = typeof matchMedia === 'function' ? matchMedia('(prefers-color-scheme: dark)') : null
 const onSystem = () => { if (!storedTheme()) theme.value = currentTheme() }
 
-// petit écran : nom et déconnexion sont repliés dans un menu (affichés en ligne sinon, voir style.css)
+// nom et déconnexion sont repliés dans un menu ☰ (sur tous les écrans, voir style.css)
 const open = ref(false)
 const who = ref<HTMLElement | null>(null)
 watch(() => route.fullPath, () => { open.value = false })

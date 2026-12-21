@@ -8,7 +8,9 @@ test('redirige vers /login si non connecté', async ({ page }) => {
 
 test('connexion, création, renommage, suppression de liste', async ({ page }) => {
   await login(page)
+  await page.getByTestId('menu-toggle').click()
   await expect(page.getByTestId('user-name')).toHaveText('Moi')
+  await page.keyboard.press('Escape')
   await createList(page, 'Semaine')
   await page.getByTestId('rename').click()
   await page.getByTestId('rename-input').fill('Semaine 2')
@@ -23,6 +25,7 @@ test('connexion, création, renommage, suppression de liste', async ({ page }) =
 
 test('déconnexion', async ({ page }) => {
   await login(page)
+  await page.getByTestId('menu-toggle').click()
   await page.getByTestId('logout').click()
   await expect(page.getByTestId('email-input')).toBeVisible()
 })

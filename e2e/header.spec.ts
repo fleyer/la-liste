@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { login } from './helpers'
 
-test('petit écran : la déconnexion est dans un menu dépliant', async ({ page }) => {
+test('la déconnexion est dans un menu dépliant', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 700 })
   await login(page)
   await expect(page.getByTestId('logout')).toBeHidden()
@@ -17,8 +17,10 @@ test('petit écran : la déconnexion est dans un menu dépliant', async ({ page 
   await expect(page.getByTestId('email-input')).toBeVisible()
 })
 
-test('grand écran : bouton visible sans menu', async ({ page }) => {
+test('grand écran : même menu replié', async ({ page }) => {
   await login(page)
+  await expect(page.getByTestId('user-name')).toBeHidden()
+  await page.getByTestId('menu-toggle').click()
+  await expect(page.getByTestId('user-name')).toBeVisible()
   await expect(page.getByTestId('logout')).toBeVisible()
-  await expect(page.getByTestId('menu-toggle')).toBeHidden()
 })
