@@ -132,6 +132,17 @@ grant execute on function public.join_list(text) to authenticated;
 grant execute on function public.regenerate_invite_code(uuid) to authenticated;
 grant execute on function public.list_members_with_profile(uuid) to authenticated;
 
+-- Droits ------------------------------------------------------------
+-- Les GRANT ouvrent l'accès aux tables, la RLS (ci-dessous) filtre ensuite les lignes.
+-- Rien pour anon : il faut être connecté.
+grant usage on schema public to authenticated;
+revoke all on public.profiles, public.lists, public.list_members, public.groups, public.items from anon, authenticated;
+grant select on public.profiles to authenticated;
+grant select, insert, update, delete on public.lists to authenticated;
+grant select, delete on public.list_members to authenticated; -- ajout via join_list / trigger
+grant select, insert, update, delete on public.groups, public.items to authenticated;
+grant execute on function public.is_list_member(uuid) to authenticated; -- utilisée par les policies
+
 -- RLS ---------------------------------------------------------------
 alter table public.profiles enable row level security;
 alter table public.lists enable row level security;
