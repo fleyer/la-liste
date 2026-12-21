@@ -3,16 +3,16 @@
 Détails pas à pas : [`SETUP.md`](SETUP.md). Cochez au fur et à mesure.
 
 ## 1. Supabase (gratuit)
-- [ ] Créer un compte et un projet sur https://supabase.com (offre Free), choisir une région proche (UE)
-- [ ] SQL Editor → exécuter `supabase/schema.sql` en entier (sans erreur)
-- [ ] Database → Replication : vérifier que `lists`, `list_members`, `groups`, `items` sont dans la publication `supabase_realtime`
-- [ ] Project Settings → API : noter l'**URL** et la clé **anon public** (jamais la clé `service_role`)
-- [ ] Authentication → URL Configuration :
+- [x] Créer un compte et un projet sur https://supabase.com (offre Free), choisir une région proche (UE)
+- [x] SQL Editor → exécuter `supabase/schema.sql` en entier (sans erreur)
+- [x] Database → Replication : vérifier que `lists`, `list_members`, `groups`, `items` sont dans la publication `supabase_realtime`
+- [x] Project Settings → API : noter l'**URL** et la clé **anon public** (jamais la clé `service_role`)
+- [x] Authentication → URL Configuration :
   - [ ] Site URL = `https://<utilisateur>.github.io/<depot>/`
   - [ ] Redirect URLs : cette même URL + `http://localhost:5173/`
 
 ## 2. Connexion par e-mail (lien magique)
-- [ ] Supabase → Providers → Email : activé, « Confirm email » activé
+- [x] Supabase → Providers → Email : activé, « Confirm email » activé
 - [ ] Email Templates → **Confirm signup** et **Magic Link** : contiennent `{{ .ConfirmationURL }}`
 - [ ] Choisir et créer un **SMTP gratuit** (Resend, Brevo, ou Gmail + mot de passe d'application) puis le saisir dans Authentication → SMTP Settings (**uniquement dans le tableau de bord**, jamais dans le dépôt)
 - [ ] Tester : le mail arrive (vérifier les spams), le lien connecte
