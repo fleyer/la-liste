@@ -26,8 +26,8 @@ function save() {
         <span v-if="item.quantity" class="qty muted">{{ item.quantity }}</span>
         <small v-if="groupLabel" class="tag muted" data-testid="item-group">{{ groupLabel }}</small>
       </label>
-      <button :aria-label="`Modifier ${item.name}`" data-testid="item-edit" @click="edit">✏️</button>
-      <button :aria-label="`Supprimer ${item.name}`" data-testid="item-delete" @click="emit('remove')">✕</button>
+      <button class="act" :aria-label="`Modifier ${item.name}`" data-testid="item-edit" @click="edit">✏️</button>
+      <button class="act" :aria-label="`Supprimer ${item.name}`" data-testid="item-delete" @click="emit('remove')">✕</button>
     </template>
     <form v-else class="row grow wrap" @submit.prevent="save">
       <input v-model="name" aria-label="Nom" data-testid="edit-name" />

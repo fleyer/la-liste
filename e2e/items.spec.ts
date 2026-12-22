@@ -41,3 +41,12 @@ test('le compteur est sur la ligne du titre, aligné à droite', async ({ page }
   const row = await page.locator('.title-row').boundingBox()
   expect(Math.abs((row!.x + row!.width) - (stats!.x + stats!.width))).toBeLessThan(2)
 })
+
+test('les boutons modifier/supprimer n\'apparaissent qu\'au survol', async ({ page }) => {
+  await addItem(page, 'Lait')
+  const del = page.getByTestId('item-delete')
+  await expect(del).toHaveCSS('opacity', '0')
+  await page.getByTestId('item').hover()
+  await expect(del).toHaveCSS('opacity', '1')
+  await expect(page.getByTestId('item-edit')).toHaveCSS('opacity', '1')
+})

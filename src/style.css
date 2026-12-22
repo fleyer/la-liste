@@ -45,6 +45,8 @@ input, select { font: inherit; border: 1px solid var(--border); border-radius: 8
 .item.checked .name { text-decoration: line-through; }
 .item.checked { opacity:.55; }
 .item button { border:0; background:transparent; padding:.2rem .4rem; }
+/* appareils avec survol : actions visibles au survol ou au focus clavier ; tactile : toujours visibles */
+@media (hover: hover) { .item .act { opacity:0; transition:opacity .1s; } .item:hover .act, .item:focus-within .act { opacity:1; } }
 .qty-input { width: 5.5rem; flex: 0 0 auto !important; }
 .bulk { margin-top: 1rem; }
 .group { margin-top: 1rem; }

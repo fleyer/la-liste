@@ -5,6 +5,7 @@
 - Case à cocher : bascule `checked` / `checked_at`. Mise à jour optimiste.
 - Un article coché est barré et grisé.
 - Éditer (nom, quantité, groupe) et supprimer un article.
+- Les boutons ✏️ et ✕ d'un article ne s'affichent qu'au **survol** de la ligne (ou au focus clavier) sur les appareils avec survol ; sur écran tactile (`hover: none`) ils restent toujours visibles, faute de survol possible.
 - « Décocher tout » pour repartir de zéro. Pas de « Supprimer les cochés » : jugé inutile (le filtre « À acheter » masque déjà ce qui est pris ; un article se supprime individuellement).
 - Ajout d'un article dans un groupe donné depuis le groupe.
 
