@@ -50,3 +50,16 @@ test('les boutons modifier/supprimer n\'apparaissent qu\'au survol', async ({ pa
   await expect(del).toHaveCSS('opacity', '1')
   await expect(page.getByTestId('item-edit')).toHaveCSS('opacity', '1')
 })
+
+test('modifier/supprimer ne restent pas affichés après un clic souris sur la case', async ({ page }) => {
+  await addItem(page, 'Lait')
+  const lait = page.getByTestId('item').filter({ hasText: 'Lait' })
+  await lait.getByTestId('item-check').click() // la case garde le focus, mais pas un focus « clavier »
+  await page.mouse.move(0, 0)
+  await expect(lait.getByTestId('item-edit')).toHaveCSS('opacity', '0')
+  await lait.hover()
+  await expect(lait.getByTestId('item-edit')).toHaveCSS('opacity', '1')
+  await page.mouse.move(0, 0)
+  await lait.getByTestId('item-check').focus(); await page.keyboard.press('Tab') // focus clavier : visibles
+  await expect(lait.getByTestId('item-edit')).toHaveCSS('opacity', '1')
+})
