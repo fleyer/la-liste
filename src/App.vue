@@ -3,6 +3,7 @@ import { isConfigured } from '@/lib/config'
 import ConfigMissing from '@/components/ConfigMissing.vue'
 import AppHeader from '@/components/AppHeader.vue'
 import OfflineBanner from '@/components/OfflineBanner.vue'
+import UpdatePrompt from '@/components/UpdatePrompt.vue'
 </script>
 
 <template>
@@ -10,6 +11,7 @@ import OfflineBanner from '@/components/OfflineBanner.vue'
   <template v-else>
     <AppHeader />
     <OfflineBanner />
+    <UpdatePrompt />
     <RouterView />
   </template>
 </template>
