@@ -19,6 +19,9 @@ test('hors ligne : cocher, ajouter, supprimer, puis resynchronisation au retour 
   await context.setOffline(false)
   await expect(page.getByTestId('offline-banner')).toBeHidden()
   await expect(page.getByTestId('pending-count')).toBeHidden()
+  await expect(page.getByTestId('sync-done')).toBeVisible() // fin de synchro : icône verte dans le menu, puis retour au ☰
+  await expect(page.getByTestId('sync-done')).toBeHidden()
+  await expect(page.getByTestId('menu-toggle')).toHaveText('☰')
 
   await page.reload() // état relu depuis le « serveur » : tout a été synchronisé
   await expect(row(page, 'Lait').getByTestId('item-check')).toBeChecked()
