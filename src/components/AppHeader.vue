@@ -40,5 +40,9 @@ onUnmounted(() => { media?.removeEventListener('change', onSystem); document.rem
         <button data-testid="logout" @click="out">Déconnexion</button>
       </div>
     </div>
+    <!-- réserve la place du ☰ pendant la lecture de la session : sinon l'interrupteur de thème se décale à son apparition -->
+    <div v-else-if="auth.loading" class="who" style="visibility:hidden" aria-hidden="true">
+      <button class="menu-toggle" tabindex="-1" disabled>☰</button>
+    </div>
   </header>
 </template>
