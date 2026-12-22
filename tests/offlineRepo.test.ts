@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { memoryKV, type KV } from '../src/lib/kv'
 import { net } from '../src/lib/network'
 import { createMemoryRepo, type MemoryRepo } from '../src/lib/memoryRepo'
@@ -192,5 +192,46 @@ describe('offlineRepo', () => {
   it('après création d\'une liste, la liste d\'accueil est relue sur le réseau d\'abord', async () => {
     await repo.createList('Neuve')
     expect((await repo.fetchLists()).map((l) => l.name).sort()).toEqual(['Courses', 'Neuve'])
+  })
+})
+
+describe('envoi différé (syncDelay)', () => {
+  let r: OfflineRepo
+  beforeEach(async () => {
+    vi.useFakeTimers()
+    r = createOfflineRepo(server, kv, { listen: false, retry: false, syncDelay: 1000, syncMaxWait: 3000 })
+    await r.getUser()
+  })
+  afterEach(() => { r.destroy(); vi.useRealTimers() })
+
+  it('groupe plusieurs écritures en un seul envoi, après le délai', async () => {
+    const a = await r.addItem(listId, 'Lait', null, null)
+    const b = await r.addItem(listId, 'Pain', null, null)
+    await r.setChecked([a.id, b.id], true)
+    expect(net.pending).toBe(3)
+    expect(await serverItems()).toHaveLength(0) // rien n'est parti
+    await vi.advanceTimersByTimeAsync(999)
+    expect(await serverItems()).toHaveLength(0)
+    await vi.advanceTimersByTimeAsync(2)
+    expect(net.pending).toBe(0)
+    expect((await serverItems()).map((i) => [i.name, i.checked])).toEqual([['Lait', true], ['Pain', true]])
+  })
+
+  it('chaque écriture repousse le départ', async () => {
+    const a = await r.addItem(listId, 'Lait', null, null)
+    await vi.advanceTimersByTimeAsync(800)
+    await r.updateItem(a.id, { checked: true })
+    await vi.advanceTimersByTimeAsync(800)
+    expect(net.pending).toBeGreaterThan(0)
+    await vi.advanceTimersByTimeAsync(300)
+    expect(net.pending).toBe(0)
+  })
+
+  it('envoie au plus tard après syncMaxWait, même si l\'utilisateur continue', async () => {
+    const a = await r.addItem(listId, 'Lait', null, null)
+    for (let i = 0; i < 3; i++) { await vi.advanceTimersByTimeAsync(800); await r.updateItem(a.id, { name: `Lait ${i}` }) } // t = 2,4 s : toujours repoussé
+    expect(net.pending).toBeGreaterThan(0)
+    await vi.advanceTimersByTimeAsync(800) // t = 3,2 s > syncMaxWait
+    expect(net.pending).toBe(0)
   })
 })

@@ -23,14 +23,18 @@ const DUPLICATE = /duplicate key|already exists/i // réponse perdue puis rejeu 
  * Décorateur de `Repo` : lecture depuis un instantané local en cas de coupure, écritures d'articles et de groupes
  * mises en file puis rejouées au retour du réseau (spec 14). Les stores ne voient aucune différence.
  */
-export function createOfflineRepo(inner: Repo, kv: KV, opts: { listen?: boolean; retry?: boolean; timeout?: number } = {}): OfflineRepo {
-  const { listen = true, retry = true, timeout = 4000 } = opts
+export function createOfflineRepo(inner: Repo, kv: KV, opts: { listen?: boolean; retry?: boolean; timeout?: number; syncDelay?: number; syncMaxWait?: number } = {}): OfflineRepo {
+  // syncDelay : attente (ms) après la dernière écriture avant l'envoi, pour grouper plusieurs actions (0 = envoi immédiat) ;
+  // syncMaxWait : au plus ce délai (ms) depuis la première écriture du lot, même si l'utilisateur continue
+  const { listen = true, retry = true, timeout = 4000, syncDelay = 0, syncMaxWait = 10_000 } = opts
   const authTimeout = Math.min(timeout, 1500)
   let userId: string | null = null
   let loadedFor: string | null = null
   let queue: Op[] = []
   let running: Promise<void> | null = null
   let timer: ReturnType<typeof setTimeout> | null = null
+  let flushTimer: ReturnType<typeof setTimeout> | null = null
+  let batchStart = 0
   let delay = 1000
   const failures = new Map<string, Error>()
   const reloadCbs = new Set<() => void>()
@@ -174,7 +178,15 @@ export function createOfflineRepo(inner: Repo, kv: KV, opts: { listen?: boolean;
     if (sent && !queue.length) notifyReload()
   }
   function drain(): Promise<void> {
+    if (flushTimer) { clearTimeout(flushTimer); flushTimer = null }
     return (running ??= run().finally(() => { running = null }))
+  }
+  /** Reporte l'envoi : chaque nouvelle écriture repousse le départ (jusqu'à `syncMaxWait` après la première du lot). */
+  function scheduleDrain() {
+    const now = Date.now()
+    if (flushTimer) clearTimeout(flushTimer); else batchStart = now
+    const wait = Math.min(syncDelay, Math.max(0, batchStart + syncMaxWait - now))
+    flushTimer = setTimeout(() => { flushTimer = null; if (net.online && queue.length) void drain().finally(() => failures.clear()) }, wait)
   }
   async function probe() {
     if (!navOnline()) return
@@ -187,6 +199,7 @@ export function createOfflineRepo(inner: Repo, kv: KV, opts: { listen?: boolean;
   async function enqueue(op: Op) {
     queue.push(op); net.pending = queue.length
     await persistQueue(); await patchSnapshot(op)
+    if (syncDelay > 0 && net.online) { scheduleDrain(); return } // envoi différé : les erreurs définitives passent par `net.failed`
     if (net.online) await drain()
     const err = failures.get(op.opId)
     if (err) { failures.delete(op.opId); throw err }
@@ -201,7 +214,10 @@ export function createOfflineRepo(inner: Repo, kv: KV, opts: { listen?: boolean;
 
   const onOnline = () => { void probe() }
   const onOffline = () => { net.online = false }
-  const onVisible = () => { if (document.visibilityState === 'visible' && (queue.length || !net.online)) void probe() }
+  const onVisible = () => {
+    if (document.visibilityState === 'hidden') { if (queue.length && net.online) void drain(); return } // on quitte l'app : envoyer sans attendre
+    if (queue.length || !net.online) void probe()
+  }
   if (listen && typeof window !== 'undefined') {
     window.addEventListener('online', onOnline); window.addEventListener('offline', onOffline)
     document.addEventListener('visibilitychange', onVisible)
@@ -214,6 +230,7 @@ export function createOfflineRepo(inner: Repo, kv: KV, opts: { listen?: boolean;
       window.removeEventListener('online', onOnline); window.removeEventListener('offline', onOffline)
       document.removeEventListener('visibilitychange', onVisible)
       if (timer) clearTimeout(timer)
+      if (flushTimer) clearTimeout(flushTimer)
     },
 
     // auth

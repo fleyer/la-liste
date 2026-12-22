@@ -30,6 +30,7 @@ Complète la spec 11 : la coquille de l'app est déjà disponible hors ligne (se
 - Les actions d'articles et de groupes s'appliquent **immédiatement** dans le store (mise à jour optimiste, comme aujourd'hui) puis sont empilées dans l'outbox si le réseau est indisponible.
 - **Identifiants générés côté client** (UUID v4) pour les articles et groupes créés hors ligne, afin de pouvoir les référencer (ex. article ajouté dans un groupe créé hors ligne) avant toute réponse serveur. La base accepte l'`id` fourni à l'insertion (voir spec 02) : `Repo.addItem` et `Repo.addGroup` prennent un `id` optionnel. Un rejeu après réponse perdue (« duplicate key ») est traité comme un succès.
 - Compactage de l'outbox avant envoi (`compact`, `src/lib/outbox.ts`) : plusieurs `updateItem` sur le même article sont fusionnés (dernière valeur gagnante, donc cocher puis décocher = une seule mise à jour idempotente) ; une modification d'un article créé hors ligne est fusionnée dans sa création ; création suivie d'une suppression = aucune opération ; les modifications d'un article supprimé ensuite sont retirées ; `deleteGroup` est une barrière (on ne fusionne jamais au-delà).
+- **Envoi différé** : même en ligne, l'envoi ne part qu'après 2,5 s sans nouvelle écriture (`syncDelay`, réglable par `VITE_SYNC_DELAY`, 0 = immédiat), au plus 10 s après la première écriture du lot (`syncMaxWait`). Cela permet de cocher plusieurs articles avant de synchroniser (et de les compacter). L'envoi est aussi immédiat quand l'app passe en arrière-plan. Une erreur définitive d'un envoi différé est signalée par le bandeau d'échec (`failed`), et la vue est rechargée depuis le serveur.
 - Les mutations sont rejouées **dans l'ordre**, une par une. Erreur réseau : arrêt et nouvel essai au prochain retour en ligne (backoff exponentiel plafonné à 30 s tant que `online` est vrai). Erreur définitive (RLS, ligne supprimée par un autre membre, validation) : l'opération est abandonnée, comptée dans `lastSyncError`, et l'utilisateur est prévenu (« 1 modification n'a pas pu être appliquée »).
 
 ## Resynchronisation
@@ -44,7 +45,7 @@ Complète la spec 11 : la coquille de l'app est déjà disponible hors ligne (se
 
 ## Interface
 - **Bandeau** sous l'en-tête, hors ligne : « Hors ligne — vos modifications seront envoyées au retour du réseau » (`role="status"`, `data-testid="offline-banner"`).
-- Indicateur de synchro : « N modification(s) en attente » (`data-testid="pending-count"`), puis « Synchronisation… », puis disparition une fois vide.
+- Indicateur de synchro : icône du menu ☰ remplacée par une icône d'actualisation bleue qui tourne tant que des modifications sont en attente ou en cours d'envoi (`data-testid="syncing"`), puis verte 1,5 s (`sync-done`), puis retour au ☰. Hors ligne, le bandeau affiche « N modification(s) en attente » (`pending-count`).
 - Les actions hors périmètre (tableau ci-dessus) sont **désactivées** avec une infobulle/texte « Disponible en ligne ».
 - Au premier lancement hors ligne **sans instantané** (jamais connecté ou après déconnexion) : écran de connexion avec message « Connexion impossible hors ligne ».
 - Une liste absente de l'instantané : « Cette liste n'a pas été chargée, reconnectez-vous pour la consulter ».
