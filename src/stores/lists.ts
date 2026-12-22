@@ -6,7 +6,7 @@ import type { ListSummary } from '@/lib/types'
 
 export const useLists = defineStore('lists', () => {
   const lists = ref<ListSummary[]>([])
-  const loading = ref(false)
+  const loading = ref(true) // vrai jusqu'au premier chargement : sinon « Aucune liste » clignote avant l'arrivée des données
   const error = ref('')
 
   async function load() {
