@@ -16,12 +16,13 @@ export interface Repo {
   deleteList(id: string): Promise<void>
   fetchDetail(id: string): Promise<ListDetail | null>
   // items
-  addItem(listId: string, name: string, quantity: string | null, groupId: string | null): Promise<Item>
+  /** `id` : identifiant généré côté client (écritures hors ligne) ; à défaut, généré par la base. */
+  addItem(listId: string, name: string, quantity: string | null, groupId: string | null, id?: string): Promise<Item>
   updateItem(id: string, patch: Partial<Pick<Item, 'name' | 'quantity' | 'group_id' | 'checked'>>): Promise<void>
   setChecked(ids: string[], checked: boolean): Promise<void>
   deleteItems(ids: string[]): Promise<void>
   // groups
-  addGroup(listId: string, name: string): Promise<Group>
+  addGroup(listId: string, name: string, id?: string): Promise<Group>
   renameGroup(id: string, name: string): Promise<void>
   deleteGroup(id: string, withItems: boolean): Promise<void>
   /** Historique d'articles (plus récents d'abord) pour les suggestions. */

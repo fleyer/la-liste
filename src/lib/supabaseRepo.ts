@@ -3,12 +3,14 @@ import type { AppUser, Change, Group, Item, List, ListSummary, Member } from './
 import { supabase } from './supabase'
 import type { User } from '@supabase/supabase-js'
 import { mapSupabaseAuthError } from './authErrors'
+import { looksLikeNetworkFailure, NetworkError } from './networkError'
 
+const fail = (message: string) => (looksLikeNetworkFailure(message) ? new NetworkError() : new Error(message))
 const ok = <T>(r: { data: T | null; error: { message: string } | null }): T => {
-  if (r.error) throw new Error(r.error.message)
+  if (r.error) throw fail(r.error.message)
   return r.data as T
 }
-const none = (r: { error: { message: string } | null }) => { if (r.error) throw new Error(r.error.message) }
+const none = (r: { error: { message: string } | null }) => { if (r.error) throw fail(r.error.message) }
 
 function toUser(u: User | null | undefined): AppUser | null {
   if (!u) return null
@@ -28,7 +30,12 @@ export function createSupabaseRepo(): Repo {
       const { error } = await supabase.auth.signInWithOtp({ email, options: { emailRedirectTo, shouldCreateUser: true } })
       if (error) throw mapSupabaseAuthError(error)
     },
-    async signOut() { none(await supabase.auth.signOut()) },
+    async signOut() {
+      const { error } = await supabase.auth.signOut()
+      if (!error) return
+      if (!looksLikeNetworkFailure(error.message)) throw new Error(error.message)
+      none(await supabase.auth.signOut({ scope: 'local' })) // hors ligne : au moins fermer la session sur cet appareil
+    },
 
     async fetchLists() {
       const lists = ok(await supabase.from('lists').select('*').order('created_at', { ascending: false })) as List[]
@@ -55,8 +62,8 @@ export function createSupabaseRepo(): Repo {
       return { list, groups: ok(groups) as Group[], items: ok(items) as Item[] }
     },
 
-    async addItem(listId, name, quantity, groupId) {
-      return ok(await supabase.from('items').insert({ list_id: listId, name, quantity, group_id: groupId }).select().single()) as Item
+    async addItem(listId, name, quantity, groupId, id) {
+      return ok(await supabase.from('items').insert({ ...(id ? { id } : {}), list_id: listId, name, quantity, group_id: groupId }).select().single()) as Item
     },
     async updateItem(id, patch) {
       const p: Record<string, unknown> = { ...patch }
@@ -69,8 +76,8 @@ export function createSupabaseRepo(): Repo {
     },
     async deleteItems(ids) { if (ids.length) none(await supabase.from('items').delete().in('id', ids)) },
 
-    async addGroup(listId, name) {
-      return ok(await supabase.from('groups').insert({ list_id: listId, name }).select().single()) as Group
+    async addGroup(listId, name, id) {
+      return ok(await supabase.from('groups').insert({ ...(id ? { id } : {}), list_id: listId, name }).select().single()) as Group
     },
     async renameGroup(id, name) { none(await supabase.from('groups').update({ name }).eq('id', id)) },
     async deleteGroup(id, withItems) {

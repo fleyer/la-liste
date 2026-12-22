@@ -1,5 +1,6 @@
 import { computed, onUnmounted, ref } from 'vue'
 import { AuthFailure, AUTH_MESSAGES } from './authErrors'
+import { isNetworkError } from './networkError'
 import { isValidEmail, normalizeEmail } from './logic'
 
 export const RESEND_DELAY = 60
@@ -22,7 +23,7 @@ export function useEmailLogin(request: (email: string) => Promise<void>) {
     email.value = normalizeEmail(email.value)
     busy.value = true
     try { await request(email.value); cooldown.value = RESEND_DELAY; return true }
-    catch (e) { error.value = AUTH_MESSAGES[e instanceof AuthFailure ? e.code : 'other']; return false }
+    catch (e) { error.value = AUTH_MESSAGES[e instanceof AuthFailure ? e.code : isNetworkError(e) ? 'offline' : 'other']; return false }
     finally { busy.value = false }
   }
   async function submitEmail() { if (await send()) step.value = 'sent' }

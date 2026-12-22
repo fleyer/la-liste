@@ -4,6 +4,7 @@ import { repo } from '@/lib'
 import { debounce } from '@/lib/debounce'
 import type { Change } from '@/lib/types'
 import { useDetail } from '@/stores/detail'
+import { useNetwork } from '@/stores/network'
 import ItemRow from '@/components/ItemRow.vue'
 import SharePanel from '@/components/SharePanel.vue'
 import SuggestInput from '@/components/SuggestInput.vue'
@@ -11,6 +12,7 @@ import type { Suggestion } from '@/lib/logic'
 
 const props = defineProps<{ id: string }>()
 const d = useDetail()
+const network = useNetwork()
 const qty = ref('')
 const targetGroup = ref('') // groupe cible des articles créés via le champ ('' = Divers)
 const nameInput = ref<InstanceType<typeof SuggestInput> | null>(null)
@@ -93,8 +95,8 @@ function removeGroup(id: string, n: string) {
           <input v-model="title" aria-label="Nom de la liste" data-testid="rename-input" />
           <button class="primary" data-testid="rename-save">OK</button>
         </form>
-        <button v-if="!renaming" aria-label="Partager la liste" data-testid="open-share" @click="showShare = !showShare">👥</button>
-        <button v-if="!renaming" aria-label="Renommer la liste" data-testid="rename" @click="startRename">✏️</button>
+        <button v-if="!renaming" aria-label="Partager la liste" :disabled="!network.online" :title="network.online ? '' : 'Disponible en ligne'" data-testid="open-share" @click="showShare = !showShare">👥</button>
+        <button v-if="!renaming" aria-label="Renommer la liste" :disabled="!network.online" :title="network.online ? '' : 'Disponible en ligne'" data-testid="rename" @click="startRename">✏️</button>
         <span class="muted stats" data-testid="stats">{{ d.stats.remaining }} à prendre sur {{ d.stats.total }}</span>
       </div>
       <SharePanel v-if="showShare" ref="share" :list="d.list" @close="showShare = false" @code-changed="(c) => d.list && (d.list = { ...d.list, invite_code: c })" />

@@ -1,4 +1,4 @@
-export type AuthErrorCode = 'expired' | 'rate_limit' | 'invalid_email' | 'other'
+export type AuthErrorCode = 'expired' | 'rate_limit' | 'invalid_email' | 'offline' | 'other'
 
 export class AuthFailure extends Error {
   constructor(public code: AuthErrorCode, message: string = code) { super(message) }
@@ -8,6 +8,7 @@ export const AUTH_MESSAGES: Record<AuthErrorCode, string> = {
   expired: 'Ce lien a expiré. Demandez-en un nouveau.',
   rate_limit: "Trop de demandes. Patientez un peu avant de redemander un lien.",
   invalid_email: 'Adresse e-mail invalide.',
+  offline: 'Connexion impossible hors ligne.',
   other: 'Une erreur est survenue. Réessayez.',
 }
 

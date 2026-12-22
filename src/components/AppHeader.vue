@@ -1,10 +1,14 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref, watch } from 'vue'
 import { useAuth } from '@/stores/auth'
+import { useNetwork } from '@/stores/network'
 import { applyTheme, currentTheme, storedTheme, type Theme } from '@/lib/theme'
 import { useRoute, useRouter } from 'vue-router'
 const auth = useAuth(); const router = useRouter(); const route = useRoute()
-async function out() { await auth.signOut(); await router.replace('/login') }
+const network = useNetwork()
+async function out() {
+  if (network.pending && !confirm(`${network.pending} modification(s) non synchronisée(s) seront perdues. Se déconnecter quand même ?`)) return
+  await auth.signOut(); await router.replace('/login') }
 
 // thème affiché : choix mémorisé, sinon réglage du système (suivi en direct tant qu'aucun choix n'est fait)
 const theme = ref<Theme>(currentTheme())

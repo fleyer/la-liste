@@ -1,5 +1,6 @@
 import type { Repo } from './repo'
 import { AuthFailure } from './authErrors'
+import { NetworkError } from './networkError'
 import type { AppUser, Group, Item, List, Member } from './types'
 
 // Implémentation en mémoire (persistée dans localStorage) pour dev/tests e2e : VITE_MOCK=1.
@@ -23,7 +24,10 @@ function seed(): DB {
   }
 }
 
-export function createMemoryRepo(storage: Pick<Storage, 'getItem' | 'setItem'> = localStorage): Repo {
+export type MemoryRepo = Repo & { /** Simule une coupure réseau : les appels « serveur » échouent avec NetworkError. */ setOffline(offline: boolean): void }
+
+export function createMemoryRepo(storage: Pick<Storage, 'getItem' | 'setItem'> = localStorage): MemoryRepo {
+  let offline = false
   const load = (): DB => {
     const raw = storage.getItem(KEY)
     if (raw) return JSON.parse(raw)
@@ -43,7 +47,7 @@ export function createMemoryRepo(storage: Pick<Storage, 'getItem' | 'setItem'> =
   const member = (db: DB, id: string) => db.members.some((m) => m.list_id === id && m.user_id === ME.id)
   const need = (db: DB, id: string) => { if (!member(db, id)) throw new Error('forbidden') }
 
-  return {
+  const repo: Repo = {
     async getUser() { return load().session ? ME : null },
     onAuthChange(cb) { authCbs.push(cb); return () => { authCbs = authCbs.filter((c) => c !== cb) } },
     // Mock : ratelimit@test.com = limite d'envoi atteinte
@@ -84,10 +88,12 @@ export function createMemoryRepo(storage: Pick<Storage, 'getItem' | 'setItem'> =
       return { list, groups: db.groups.filter((g) => g.list_id === id), items: db.items.filter((i) => i.list_id === id) }
     },
 
-    async addItem(listId, name, quantity, groupId) {
+    async addItem(listId, name, quantity, groupId, id) {
       return mutate((db) => {
         need(db, listId)
-        const it: Item = { id: uid(), list_id: listId, group_id: groupId, name, quantity, checked: false,
+        const existing = id ? db.items.find((i) => i.id === id) : undefined
+        if (existing) throw new Error('duplicate key value violates unique constraint')
+        const it: Item = { id: id ?? uid(), list_id: listId, group_id: groupId, name, quantity, checked: false,
           checked_at: null, position: 0, created_at: now() }
         db.items.push(it); return it
       })
@@ -105,10 +111,11 @@ export function createMemoryRepo(storage: Pick<Storage, 'getItem' | 'setItem'> =
     },
     async deleteItems(ids) { mutate((db) => { db.items = db.items.filter((i) => !ids.includes(i.id)) }) },
 
-    async addGroup(listId, name) {
+    async addGroup(listId, name, id) {
       return mutate((db) => {
         need(db, listId)
-        const g: Group = { id: uid(), list_id: listId, name, position: db.groups.filter((x) => x.list_id === listId).length, created_at: now() }
+        if (id && db.groups.some((x) => x.id === id)) throw new Error('duplicate key value violates unique constraint')
+        const g: Group = { id: id ?? uid(), list_id: listId, name, position: db.groups.filter((x) => x.list_id === listId).length, created_at: now() }
         db.groups.push(g); return g
       })
     },
@@ -153,4 +160,13 @@ export function createMemoryRepo(storage: Pick<Storage, 'getItem' | 'setItem'> =
     },
     subscribe(_listId, cb) { listeners.add(cb); return () => { listeners.delete(cb) } },
   }
+
+  // tout ce qui touche au « serveur » échoue hors ligne (coupure simulée, ou navigateur hors ligne : context.setOffline en e2e)
+  const LOCAL = new Set(['getUser', 'onAuthChange', 'followMockLink', 'signOut', 'requestEmailLogin', 'subscribe'])
+  const guarded = Object.fromEntries(Object.entries(repo).map(([name, fn]) => [name, LOCAL.has(name) ? fn
+    : (...args: unknown[]) => {
+      if (offline || (typeof navigator !== 'undefined' && navigator.onLine === false)) return Promise.reject(new NetworkError())
+      return (fn as (...a: unknown[]) => unknown)(...args)
+    }])) as unknown as Repo
+  return Object.assign(guarded, { setOffline(v: boolean) { offline = v } })
 }
