@@ -13,6 +13,10 @@ if (urlError) {
   history.replaceState(null, '', location.pathname + '#/login')
 }
 
+// télécharge l'écran demandé pendant la lecture de la session (le routeur ne charge les vues qu'après ses gardes)
+if (location.hash.startsWith('#/list/')) void import('./views/ListView.vue')
+else if (location.hash === '' || location.hash === '#/') void import('./views/HomeView.vue')
+
 createApp(App).use(createPinia()).use(router).mount('#app')
 
 setupPwa() // service worker : production uniquement

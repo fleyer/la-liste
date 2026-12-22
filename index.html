@@ -18,6 +18,11 @@
       html { background: #f6f7f9; color-scheme: light }
       html[data-theme=dark] { background: #111418; color-scheme: dark }
       @media (prefers-color-scheme: dark) { html:not([data-theme]) { background: #111418; color-scheme: dark } }
+      /* squelette affiché avant le chargement du JS ; Vue le remplace au montage */
+      body { margin: 0; font-family: system-ui, sans-serif }
+      .boot { display: flex; align-items: center; min-height: 3.4rem; padding: .6rem 1rem; background: #fff; border-bottom: 1px solid #e5e7eb; font-weight: 700; color: #16a34a }
+      html[data-theme=dark] .boot { background: #1b2026; border-color: #2f363f }
+      @media (prefers-color-scheme: dark) { html:not([data-theme]) .boot { background: #1b2026; border-color: #2f363f } }
     </style>
     <script>
       // applique le thème choisi avant le premier rendu (évite le flash clair)
@@ -25,7 +30,7 @@
     </script>
   </head>
   <body>
-    <div id="app"></div>
+    <div id="app"><div class="boot" aria-hidden="true">🛒 Courses</div></div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
