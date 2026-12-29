@@ -58,9 +58,16 @@ function start() {
   off = repo.subscribe(props.id, onChange)
 }
 // filet de sécurité : au retour sur l'onglet (pas au simple focus, qui se déclenche dès qu'on revient des outils de développement)
+const groupAllSelected = (s: { items: { id: string }[] }) => s.items.length > 0 && s.items.every((i) => d.selected.includes(i.id))
+function deleteSelected() {
+  const n = d.selected.length
+  if (n > 1 && !confirm(`Supprimer ${n} articles ?`)) return
+  void d.removeSelected()
+}
+const onKeyEsc = (e: KeyboardEvent) => { if (e.key === 'Escape' && d.selecting) d.clearSelection() }
 const onVisible = () => { if (document.visibilityState === 'visible') reload() }
-onMounted(() => { start(); document.addEventListener('visibilitychange', onVisible) })
-onUnmounted(() => { off?.(); document.removeEventListener('visibilitychange', onVisible); reload.cancel(); d.reset() })
+onMounted(() => { start(); document.addEventListener('visibilitychange', onVisible); document.addEventListener('keydown', onKeyEsc) })
+onUnmounted(() => { off?.(); document.removeEventListener('visibilitychange', onVisible); document.removeEventListener('keydown', onKeyEsc); reload.cancel(); d.reset() })
 watch(() => props.id, start)
 
 function startRename() { title.value = d.list?.name ?? ''; renaming.value = true }
@@ -117,7 +124,7 @@ function removeGroup(id: string, n: string) {
 </script>
 
 <template>
-  <main class="page">
+  <main class="page" :class="{ 'has-selection-bar': d.selecting }">
     <RouterLink to="/">← Listes</RouterLink>
     <p v-if="d.notFound" data-testid="not-found">Liste introuvable ou accès refusé.</p>
     <template v-else-if="d.list">
@@ -187,7 +194,9 @@ function removeGroup(id: string, n: string) {
           <span class="grow" />
           <button v-if="d.filter === 'all'" :aria-label="`Ajouter dans ${s.group?.name ?? 'Divers'}`" data-testid="group-add-item"
             @click="addingIn = addingIn === key(s.group) ? null : key(s.group)">＋</button>
-          <button v-if="s.total" :aria-label="s.done === s.total ? 'Tout décocher' : 'Tout cocher'" data-testid="group-check-all"
+          <button v-if="s.total && d.selecting" :aria-label="groupAllSelected(s) ? 'Désélectionner le groupe' : 'Sélectionner le groupe'" data-testid="group-select-all"
+            @click="d.selectMany(s.items.map((i) => i.id), !groupAllSelected(s))">{{ groupAllSelected(s) ? '◉' : '○' }}</button>
+          <button v-else-if="s.total" :aria-label="s.done === s.total ? 'Tout décocher' : 'Tout cocher'" data-testid="group-check-all"
             @click="d.checkGroup(s.group?.id ?? null, s.done !== s.total)">{{ s.done === s.total ? '☐' : '☑' }}</button>
           <DropdownMenu v-if="s.group" :label="`Actions du groupe ${s.group.name}`" testid="group-menu">
             <button data-testid="group-rename" @click="renameGroup(s.group.id, s.group.name)">✏️ Renommer</button>
@@ -200,9 +209,17 @@ function removeGroup(id: string, n: string) {
         </form>
         <ul v-show="d.flat || !collapsed[key(s.group)]" class="items">
           <ItemRow v-for="i in s.items" :key="i.id" :item="i" :groups="d.groups" :group-label="d.flat ? d.groupName(i.group_id) : null"
+            :selecting="d.selecting" :selected="d.selected.includes(i.id)" @select="d.startSelect(i.id)" @pick="d.toggleSelect(i.id)"
             @toggle="d.toggle(i)" @save="(p) => d.updateItem(i.id, p)" @remove="d.removeItem(i.id)" />
         </ul>
       </section>
+
+      <div v-if="d.selecting" class="selection-bar" role="toolbar" aria-label="Actions sur la sélection" data-testid="selection-bar">
+        <button aria-label="Annuler la sélection" data-testid="selection-cancel" @click="d.clearSelection()">✕</button>
+        <span class="grow" aria-live="polite" data-testid="selection-count">{{ d.selected.length }} sélectionné{{ d.selected.length > 1 ? 's' : '' }}</span>
+        <button data-testid="selection-check" @click="d.checkSelected()">{{ d.selectedAllChecked ? '☐ Décocher' : '☑ Cocher' }}</button>
+        <button class="danger" data-testid="selection-delete" @click="deleteSelected">🗑 Supprimer</button>
+      </div>
 
       <div class="row bulk" v-if="d.stats.total">
         <button data-testid="uncheck-all" @click="d.uncheckAll()">Décocher tout</button>

@@ -47,6 +47,16 @@ input, select { font: inherit; border: 1px solid var(--border); border-radius: 8
 .item input[type=checkbox] { width:1.2rem; height:1.2rem; }
 .item.checked .name { text-decoration: line-through; }
 .item.checked { opacity:.55; }
+/* sélection multiple (spec 15) */
+.item { user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; touch-action:pan-y; }
+.item.selecting { cursor:pointer; }
+.item.selected { background:var(--green-soft); }
+.sel-dot { flex:0 0 auto; display:inline-flex; align-items:center; justify-content:center; width:1.2rem; height:1.2rem; border-radius:50%; border:2px solid var(--muted); font-size:.8rem; line-height:1; color:#fff; }
+.sel-dot.on { background:var(--green); border-color:var(--green); }
+.page.has-selection-bar { padding-bottom:calc(5rem + env(safe-area-inset-bottom)); }
+.selection-bar { position:fixed; left:0; right:0; bottom:0; z-index:20; display:flex; align-items:center; gap:.5rem; max-width:640px; margin:0 auto;
+  padding:.6rem 1rem calc(.6rem + env(safe-area-inset-bottom)); background:var(--card); border-top:1px solid var(--border); box-shadow:0 -4px 14px var(--shadow); }
+.selection-bar button { min-height:44px; min-width:44px; }
 .item button { border:0; background:transparent; padding:.2rem .4rem; }
 /* édition d'un article : ligne 1 = nom (tout l'espace) + quantité (étroite) ; ligne 2 = groupe + boutons. Lisible dès 320 px */
 .edit-form { display:grid; grid-template-columns:minmax(0,1fr) 4.5rem; gap:.5rem; margin:.2rem 0; }

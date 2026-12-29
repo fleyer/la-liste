@@ -103,3 +103,15 @@ export function suggest(
 export const normalizeEmail = (s: string) => s.trim().toLowerCase()
 export const isValidEmail = (s: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(normalizeEmail(s))
 
+
+// --- sélection multiple (spec 15) ---
+/** Ajoute l'id s'il est absent, le retire sinon. */
+export const toggleId = (ids: string[], id: string): string[] => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id])
+/** Retire de la sélection les articles qui n'existent plus. */
+export const pruneIds = (ids: string[], items: { id: string }[]): string[] => {
+  const present = new Set(items.map((i) => i.id))
+  return ids.filter((id) => present.has(id))
+}
+/** Vrai si la sélection est non vide et que tous ses articles sont déjà cochés (le bouton devient « Décocher »). */
+export const allSelectedChecked = (ids: string[], items: { id: string; checked: boolean }[]): boolean =>
+  ids.length > 0 && ids.every((id) => items.find((i) => i.id === id)?.checked)

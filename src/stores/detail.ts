@@ -1,8 +1,8 @@
 import { defineStore } from 'pinia'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { repo } from '@/lib'
 import { CATALOG } from '@/lib/catalog'
-import { buildSections, counts, flattenSections, isAllDone, normalize, suggest, type HistoryEntry, type Suggestion } from '@/lib/logic'
+import { buildSections, counts, flattenSections, allSelectedChecked, isAllDone, normalize, pruneIds, suggest, toggleId, type HistoryEntry, type Suggestion } from '@/lib/logic'
 import type { Change, Filter, Group, Item, List } from '@/lib/types'
 
 export const useDetail = defineStore('detail', () => {
@@ -13,9 +13,20 @@ export const useDetail = defineStore('detail', () => {
   const notFound = ref(false)
   const error = ref('')
   const filter = ref<Filter>('all')
+  // sélection multiple (spec 15) : locale à l'écran, jamais persistée
+  const selected = ref<string[]>([])
+  const selecting = computed(() => selected.value.length > 0)
+  const selectedAllChecked = computed(() => allSelectedChecked(selected.value, items.value))
+  const toggleSelect = (id: string) => { selected.value = toggleId(selected.value, id) }
+  const startSelect = (id: string) => { if (!selected.value.includes(id)) selected.value = [...selected.value, id] }
+  const clearSelection = () => { selected.value = [] }
+  /** (Dé)sélectionne un lot d'articles (« tout sélectionner » d'un groupe). */
+  function selectMany(ids: string[], on: boolean) {
+    selected.value = on ? [...new Set([...selected.value, ...ids])] : selected.value.filter((x) => !ids.includes(x))
+  }
   const filterKey = (id: string) => `filter:${id}`
   function setFilter(f: Filter) {
-    filter.value = f
+    filter.value = f; selected.value = []
     if (list.value) localStorage.setItem(filterKey(list.value.id), f)
   }
   const grouped = ref(true) // vue « À acheter » : groupée ou à plat
@@ -40,6 +51,8 @@ export const useDetail = defineStore('detail', () => {
   const groupName = (id: string | null) => groups.value.find((g) => g.id === id)?.name ?? null
   const allDone = computed(() => isAllDone(items.value))
   const stats = computed(() => counts(items.value))
+
+  watch(items, (v) => { if (selected.value.length) selected.value = pruneIds(selected.value, v) }) // articles supprimés ailleurs
 
   async function load(id: string) {
     try {
@@ -107,6 +120,16 @@ export const useDetail = defineStore('detail', () => {
     return optimistic(() => items.value = items.value.map((i) => (ids.includes(i.id) ? { ...i, checked } : i)),
       () => repo.setChecked(ids, checked))
   }
+  /** Coche (ou décoche si tous le sont déjà) la sélection, puis quitte le mode. */
+  function checkSelected() {
+    const ids = selected.value; const checked = !selectedAllChecked.value
+    clearSelection(); return setChecked(ids, checked)
+  }
+  function removeSelected() {
+    const ids = selected.value; clearSelection()
+    if (!ids.length) return
+    return optimistic(() => { items.value = items.value.filter((i) => !ids.includes(i.id)) }, () => repo.deleteItems(ids))
+  }
   const uncheckAll = () => setChecked(items.value.filter((i) => i.checked).map((i) => i.id), false)
   async function rename(name: string) {
     if (!list.value || !name.trim()) return
@@ -141,7 +164,7 @@ export const useDetail = defineStore('detail', () => {
     return setChecked(inGroup.map((i) => i.id), checked)
   }
 
-  function reset() { query.value = ''; list.value = null; groups.value = []; items.value = []; loading.value = true; notFound.value = false; error.value = '' }
+  function reset() { selected.value = []; query.value = ''; list.value = null; groups.value = []; items.value = []; loading.value = true; notFound.value = false; error.value = '' }
   return { list, groups, items, loading, notFound, error, sections, stats, filter, setFilter, allDone, grouped, setGrouped, flat, displaySections, groupName, hasItem,
-    query, applyChange, loadHistory, suggestionsFor, load, addGroup, renameGroup, deleteGroup, checkGroup, addItem, toggle, updateItem, removeItem, setChecked, uncheckAll, rename, reset }
+    query, applyChange, loadHistory, suggestionsFor, load, addGroup, renameGroup, deleteGroup, checkGroup, addItem, toggle, updateItem, removeItem, setChecked, uncheckAll, selected, selecting, selectedAllChecked, toggleSelect, startSelect, clearSelection, selectMany, checkSelected, removeSelected, rename, reset }
 })
