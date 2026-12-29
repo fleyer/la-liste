@@ -23,6 +23,7 @@ Application web de liste de courses partagée.
 | 13 | [Thème clair / sombre](13-theme.md) | Toggle clair/sombre, valeur du système ou du localStorage |
 | 14 | [Hors ligne](14-offline.md) | Instantané IndexedDB, file d'écritures, resynchronisation |
 | 15 | [Sélection multiple](15-multi-select.md) | Appui prolongé, barre d'actions en bas (cocher, supprimer) |
+| 16 | [Étiquettes](16-tags.md) | Tags libres sur les articles, attribution à des personnes, filtre |
 
 ## Principes
 - Mobile first (usage en magasin), un seul écran principal par liste.
