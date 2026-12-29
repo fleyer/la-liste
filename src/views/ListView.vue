@@ -127,8 +127,8 @@ function removeGroup(id: string, n: string) {
           <input v-model="title" aria-label="Nom de la liste" data-testid="rename-input" />
           <button class="primary" data-testid="rename-save">OK</button>
         </form>
-        <button v-if="!renaming" aria-label="Partager la liste" :disabled="!network.online" :title="network.online ? '' : 'Disponible en ligne'" data-testid="open-share" @click="showShare = !showShare">👥</button>
-        <DropdownMenu v-if="!renaming" label="Actions de la liste" testid="list-menu">
+        <DropdownMenu v-if="!renaming" class="title-menu" label="Actions de la liste" testid="list-menu">
+          <button :disabled="!network.online" :title="network.online ? '' : 'Disponible en ligne'" data-testid="open-share" @click="showShare = !showShare">👥 Partager</button>
           <button :disabled="!network.online" :title="network.online ? '' : 'Disponible en ligne'" data-testid="rename" @click="startRename">✏️ Renommer</button>
         </DropdownMenu>
       </div>

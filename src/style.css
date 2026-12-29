@@ -35,6 +35,8 @@ input, select { font: inherit; border: 1px solid var(--border); border-radius: 8
 .card a { color: inherit; text-decoration:none; }
 .badge { margin-left:.5rem; font-size:.75rem; background:var(--green-soft); color:var(--green-ink); padding:.1rem .45rem; border-radius:99px; }
 .title-row { display:flex; align-items:center; flex-wrap:wrap; gap:.5rem; }
+.title-row h1 { flex:1; min-width:0; overflow-wrap:anywhere; margin:0; }
+.title-row .title-menu { margin-left:auto; }
 .filter-row { display:flex; align-items:center; justify-content:space-between; gap:.5rem; }
 .filter-row .stats { white-space:nowrap; font-size:.9rem; }
 .items { list-style:none; padding:0; margin:.5rem 0; background:var(--card); border:1px solid var(--border); border-radius:10px; }
