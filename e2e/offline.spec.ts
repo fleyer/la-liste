@@ -12,6 +12,7 @@ test('hors ligne : cocher, ajouter, supprimer, puis resynchronisation au retour 
   await expect(page.getByTestId('offline-banner')).toBeVisible()
   await row(page, 'Lait').getByTestId('item-check').check()
   await addItem(page, 'Oeufs')
+  await row(page, 'Pain').getByTestId('item-menu').click()
   await row(page, 'Pain').getByTestId('item-delete').click()
   await expect(row(page, 'Pain')).toHaveCount(0)
   await expect(page.getByTestId('pending-count')).toContainText('modification')

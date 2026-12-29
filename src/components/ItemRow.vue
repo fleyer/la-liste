@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import type { Group, Item } from '@/lib/types'
+import DropdownMenu from '@/components/DropdownMenu.vue'
 
 const props = defineProps<{ item: Item; groups: Group[]; groupLabel?: string | null }>()
 const emit = defineEmits<{
@@ -26,8 +27,10 @@ function save() {
         <span v-if="item.quantity" class="qty muted">{{ item.quantity }}</span>
         <small v-if="groupLabel" class="tag muted" data-testid="item-group">{{ groupLabel }}</small>
       </label>
-      <button class="act" :aria-label="`Modifier ${item.name}`" data-testid="item-edit" @click="edit">✏️</button>
-      <button class="act" :aria-label="`Supprimer ${item.name}`" data-testid="item-delete" @click="emit('remove')">✕</button>
+      <DropdownMenu :label="`Actions pour ${item.name}`" testid="item-menu">
+        <button data-testid="item-edit" @click="edit">✏️ Modifier</button>
+        <button class="danger" data-testid="item-delete" @click="emit('remove')">🗑 Supprimer</button>
+      </DropdownMenu>
     </template>
     <form v-else class="edit-form grow" @submit.prevent="save" @keydown.esc="editing = false">
       <input v-model="name" aria-label="Nom" class="edit-name" data-testid="edit-name" />

@@ -21,12 +21,14 @@ test('ajout, coche, décoche, compteur', async ({ page }) => {
 
 test('édition et suppression', async ({ page }) => {
   await addItem(page, 'Beurre')
+  await page.getByTestId('item-menu').click()
   await page.getByTestId('item-edit').click()
   await page.getByTestId('edit-name').fill('Beurre doux')
   await page.getByTestId('edit-qty').fill('250 g')
   await page.getByTestId('edit-save').click()
   await expect(page.getByTestId('item')).toContainText('Beurre doux')
   await expect(page.getByTestId('item')).toContainText('250 g')
+  await page.getByTestId('item-menu').click()
   await page.getByTestId('item-delete').click()
   await expect(page.getByTestId('item')).toHaveCount(0)
 })
@@ -42,24 +44,12 @@ test('le compteur est sur la ligne des sélecteurs Tout / À acheter, aligné à
   expect(Math.abs((row!.x + row!.width) - (stats!.x + stats!.width))).toBeLessThan(2)
 })
 
-test('les boutons modifier/supprimer n\'apparaissent qu\'au survol', async ({ page }) => {
+test('modifier/supprimer sont regroupés dans un menu « ⋯ », fermé par défaut', async ({ page }) => {
   await addItem(page, 'Lait')
-  const del = page.getByTestId('item-delete')
-  await expect(del).toHaveCSS('opacity', '0')
-  await page.getByTestId('item').hover()
-  await expect(del).toHaveCSS('opacity', '1')
-  await expect(page.getByTestId('item-edit')).toHaveCSS('opacity', '1')
-})
-
-test('modifier/supprimer ne restent pas affichés après un clic souris sur la case', async ({ page }) => {
-  await addItem(page, 'Lait')
-  const lait = page.getByTestId('item').filter({ hasText: 'Lait' })
-  await lait.getByTestId('item-check').click() // la case garde le focus, mais pas un focus « clavier »
-  await page.mouse.move(0, 0)
-  await expect(lait.getByTestId('item-edit')).toHaveCSS('opacity', '0')
-  await lait.hover()
-  await expect(lait.getByTestId('item-edit')).toHaveCSS('opacity', '1')
-  await page.mouse.move(0, 0)
-  await lait.getByTestId('item-check').focus(); await page.keyboard.press('Tab') // focus clavier : visibles
-  await expect(lait.getByTestId('item-edit')).toHaveCSS('opacity', '1')
+  await expect(page.getByTestId('item-edit')).toHaveCount(0)
+  await page.getByTestId('item-menu').click()
+  await expect(page.getByTestId('item-edit')).toBeVisible()
+  await expect(page.getByTestId('item-delete')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByTestId('item-edit')).toHaveCount(0)
 })

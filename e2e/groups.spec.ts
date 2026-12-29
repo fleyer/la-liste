@@ -19,6 +19,7 @@ test('créer un groupe, y ajouter et déplacer des articles, progression', async
   await addItem(page, 'Lait') // → Divers
   await expect(group(page, 'Divers').getByTestId('item')).toHaveCount(1)
 
+  await group(page, 'Divers').getByTestId('item-menu').click()
   await group(page, 'Divers').getByTestId('item-edit').click()
   await page.getByTestId('edit-group').selectOption({ label: 'Lasagnes' })
   await page.getByTestId('edit-save').click()
@@ -40,6 +41,7 @@ test('supprimer un groupe garde les articles dans Divers', async ({ page }) => {
   const answers = [false] // 1er confirm = supprimer le groupe (oui), 2e = avec articles (non)
   let n = 0
   page.on('dialog', (d) => (n++ === 0 ? d.accept() : answers[0] ? d.accept() : d.dismiss()))
+  await group(page, 'Recette').getByTestId('group-menu').click()
   await group(page, 'Recette').getByTestId('group-delete').click()
   await expect(page.getByTestId('group-title').filter({ hasText: 'Recette' })).toHaveCount(0)
   await expect(group(page, 'Divers').getByTestId('item')).toHaveCount(1)

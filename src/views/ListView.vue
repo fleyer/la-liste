@@ -189,10 +189,10 @@ function removeGroup(id: string, n: string) {
             @click="addingIn = addingIn === key(s.group) ? null : key(s.group)">＋</button>
           <button v-if="s.total" :aria-label="s.done === s.total ? 'Tout décocher' : 'Tout cocher'" data-testid="group-check-all"
             @click="d.checkGroup(s.group?.id ?? null, s.done !== s.total)">{{ s.done === s.total ? '☐' : '☑' }}</button>
-          <template v-if="s.group">
-            <button aria-label="Renommer le groupe" data-testid="group-rename" @click="renameGroup(s.group.id, s.group.name)">✏️</button>
-            <button class="danger" aria-label="Supprimer le groupe" data-testid="group-delete" @click="removeGroup(s.group.id, s.group.name)">🗑</button>
-          </template>
+          <DropdownMenu v-if="s.group" :label="`Actions du groupe ${s.group.name}`" testid="group-menu">
+            <button data-testid="group-rename" @click="renameGroup(s.group.id, s.group.name)">✏️ Renommer</button>
+            <button class="danger" data-testid="group-delete" @click="removeGroup(s.group.id, s.group.name)">🗑 Supprimer</button>
+          </DropdownMenu>
         </header>
         <form v-if="d.filter === 'all' && addingIn === key(s.group)" class="row" @submit.prevent="addInGroup(s.group?.id ?? null)">
           <input v-model="inName" placeholder="Article…" aria-label="Article du groupe" data-testid="group-item-name" />
