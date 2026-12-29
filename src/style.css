@@ -48,6 +48,18 @@ input, select { font: inherit; border: 1px solid var(--border); border-radius: 8
 /* appareils avec survol : actions visibles au survol ou au focus clavier ; tactile : toujours visibles.
    `:has(:focus-visible)` et non `:focus-within` : après un clic souris, la case cochée garde le focus et les boutons resteraient affichés. */
 @media (hover: hover) { .item .act { opacity:0; transition:opacity .1s; } .item:hover .act, .item:has(:focus-visible) .act { opacity:1; } }
+/* édition d'un article : ligne 1 = nom (tout l'espace) + quantité (étroite) ; ligne 2 = groupe + boutons. Lisible dès 320 px */
+.edit-form { display:grid; grid-template-columns:minmax(0,1fr) 4.5rem; gap:.5rem; margin:.2rem 0; }
+.edit-form input, .edit-form select { min-width:0; width:100%; }
+.edit-form .edit-qty { text-align:center; }
+.edit-form .edit-group { grid-column:1; }
+.edit-form .edit-actions { grid-column:2; display:flex; gap:.4rem; }
+@media (max-width: 480px) {
+  .edit-form { grid-template-columns:minmax(0,1fr) 5rem; }
+  .edit-form .edit-group { grid-column:1 / -1; }
+  .edit-form .edit-actions { grid-column:1 / -1; }
+  .edit-form .edit-actions button { flex:1; padding:.6rem; }
+}
 .qty-input { width: 5.5rem; flex: 0 0 auto !important; }
 .bulk { margin-top: 1rem; }
 .group { margin-top: 1rem; }

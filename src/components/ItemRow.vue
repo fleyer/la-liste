@@ -29,15 +29,17 @@ function save() {
       <button class="act" :aria-label="`Modifier ${item.name}`" data-testid="item-edit" @click="edit">✏️</button>
       <button class="act" :aria-label="`Supprimer ${item.name}`" data-testid="item-delete" @click="emit('remove')">✕</button>
     </template>
-    <form v-else class="row grow wrap" @submit.prevent="save">
-      <input v-model="name" aria-label="Nom" data-testid="edit-name" />
-      <input v-model="qty" aria-label="Quantité" class="qty-input" data-testid="edit-qty" />
-      <select v-model="groupId" aria-label="Groupe" data-testid="edit-group">
+    <form v-else class="edit-form grow" @submit.prevent="save" @keydown.esc="editing = false">
+      <input v-model="name" aria-label="Nom" class="edit-name" data-testid="edit-name" />
+      <input v-model="qty" aria-label="Quantité" placeholder="Qté" class="edit-qty" data-testid="edit-qty" />
+      <select v-model="groupId" aria-label="Groupe" class="edit-group" data-testid="edit-group">
         <option value="">Divers</option>
         <option v-for="g in groups" :key="g.id" :value="g.id">{{ g.name }}</option>
       </select>
-      <button class="primary" data-testid="edit-save">OK</button>
-      <button type="button" @click="editing = false">Annuler</button>
+      <div class="edit-actions">
+        <button class="primary" data-testid="edit-save">OK</button>
+        <button type="button" @click="editing = false">Annuler</button>
+      </div>
     </form>
   </li>
 </template>
