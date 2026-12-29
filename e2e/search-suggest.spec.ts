@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { addItem, createList, login, newGroup } from './helpers'
+import { addItem, createList, login, newGroup, openOptions, setQty, setTargetGroup } from './helpers'
 
 test.beforeEach(async ({ page }) => { await login(page); await createList(page, 'Courses') })
 
@@ -24,7 +24,7 @@ test('recherche : accents, casse, combinaison avec « À acheter »', async ({ p
 
 test('recherche : les groupes sans résultat sont masqués', async ({ page }) => {
   await newGroup(page, 'Recette')
-  await page.getByTestId('target-group').selectOption({ label: 'Divers' })
+  await setTargetGroup(page, 'Divers')
   await addItem(page, 'Pain')
   await page.getByTestId('omni').fill('pain')
   await expect(page.getByTestId('group')).toHaveCount(1)
@@ -54,10 +54,15 @@ test('suggestion de l\'historique : quantité reprise, article déjà présent e
 test('« Créer » : proposé si l\'article n\'existe pas, absent s\'il existe', async ({ page }) => {
   await page.getByTestId('omni').fill('Tofu fumé')
   await expect(page.getByTestId('create-option')).toHaveText('＋ Créer « Tofu fumé »')
-  await page.getByTestId('create-option').click()
+  await page.getByTestId('create-option').click() // ouvre le formulaire complet (tags), n'ajoute pas encore
+  await expect(page.getByTestId('add-options')).toBeVisible()
+  await expect(page.getByTestId('item')).toHaveCount(0)
+  await expect(page.getByTestId('omni')).toHaveValue('Tofu fumé')
+  await page.getByTestId('add-submit').click()
   await expect(page.getByTestId('item')).toContainText('Tofu fumé')
   await page.getByTestId('omni').fill('tofu FUME') // même nom (casse/accents) : pas de doublon proposé
   await expect(page.getByTestId('create-option')).toHaveCount(0)
+  await openOptions(page)
   await expect(page.getByTestId('add-submit')).toBeDisabled()
   await expect(page.getByTestId('no-match')).toHaveCount(0)
 })
@@ -65,26 +70,29 @@ test('« Créer » : proposé si l\'article n\'existe pas, absent s\'il existe',
 test('Entrée crée l\'article saisi, quantité comprise ; message si rien ne correspond', async ({ page }) => {
   await page.getByTestId('omni').fill('Kéfir')
   await expect(page.getByTestId('no-match')).toContainText('Entrée pour créer « Kéfir »')
-  await page.getByTestId('add-qty').fill('2')
+  await setQty(page, '2')
   await page.getByTestId('omni').press('Enter')
   await expect(page.getByTestId('item')).toContainText('Kéfir')
   await expect(page.getByTestId('item')).toContainText('2')
   await expect(page.getByTestId('omni')).toHaveValue('')
 })
 
-test('créer un groupe : « ＋ » à côté du sélecteur, le nouveau groupe est sélectionné automatiquement', async ({ page }) => {
-  await expect(page.getByTestId('group-name')).toHaveCount(0) // pas de champ permanent
-  await expect(page.getByTestId('target-group')).toHaveValue('') // Divers par défaut
-  await page.getByTestId('new-group-toggle').click()
-  await expect(page.getByTestId('group-name')).toBeFocused()
-  await page.getByTestId('group-name').fill('Lasagnes')
-  await page.getByTestId('group-add').click()
-  await expect(page.getByTestId('group-name')).toHaveCount(0) // champ refermé
-  await expect(page.getByTestId('target-group').locator('option:checked')).toHaveText('Lasagnes')
+test('créer un groupe : tag « Groupe » en champ de recherche, « Créer le groupe » si rien ne correspond', async ({ page }) => {
+  await openOptions(page)
+  await expect(page.getByTestId('group-tag')).toContainText('Divers') // Divers par défaut
+  await expect(page.getByTestId('new-group-toggle')).toHaveCount(0)
+  await page.getByTestId('group-tag').click()
+  await expect(page.getByTestId('target-group')).toBeFocused()
+  await page.getByTestId('target-group').fill('Lasagnes')
+  await expect(page.getByTestId('create-option')).toHaveText('＋ Créer le groupe « Lasagnes »')
+  await page.getByTestId('create-option').click()
+  await expect(page.getByTestId('target-group')).toHaveCount(0) // champ refermé
+  await expect(page.getByTestId('group-tag')).toContainText('Lasagnes')
 
   await page.getByTestId('omni').fill('Béchamel')
   await expect(page.getByTestId('create-option')).toHaveText('＋ Créer « Béchamel » dans Lasagnes')
   await page.getByTestId('omni').press('Enter')
+  await expect(page.getByTestId('item')).toHaveCount(1) // attendre l'ajout avant d'enchaîner
   await page.getByTestId('omni').fill('Viande hachée')
   await page.getByTestId('omni').press('Enter')
   const g = page.getByTestId('group').filter({ hasText: 'Lasagnes' })
@@ -92,31 +100,37 @@ test('créer un groupe : « ＋ » à côté du sélecteur, le nouveau groupe es
 
   // un 2e groupe prend le relais comme cible
   await newGroup(page, 'Dessert')
-  await expect(page.getByTestId('target-group').locator('option:checked')).toHaveText('Dessert')
+  await expect(page.getByTestId('group-tag')).toContainText('Dessert')
   await page.getByTestId('omni').fill('Glace')
   await page.getByTestId('omni').press('Enter')
   await expect(page.getByTestId('group').filter({ hasText: 'Dessert' }).getByTestId('item')).toHaveCount(1)
 
   // retour manuel sur Divers
-  await page.getByTestId('target-group').selectOption({ label: 'Divers' })
+  await setTargetGroup(page, 'Divers')
   await page.getByTestId('omni').fill('Lait')
   await page.getByTestId('omni').press('Enter')
   await expect(page.getByTestId('group').filter({ hasText: 'Divers' }).getByTestId('item')).toHaveCount(1)
 })
 
-test('nouveau groupe : Annuler/Échap referment le champ, nom vide refusé', async ({ page }) => {
-  await page.getByTestId('new-group-toggle').click()
-  await page.getByTestId('group-name').fill('Brouillon')
-  await page.getByTestId('group-cancel').click()
-  await expect(page.getByTestId('group-name')).toHaveCount(0)
-  await page.getByTestId('new-group-toggle').click()
-  await expect(page.getByTestId('group-name')).toHaveValue('') // réinitialisé
-  await page.getByTestId('group-name').press('Escape')
-  await expect(page.getByTestId('group-name')).toHaveCount(0)
-  await page.getByTestId('new-group-toggle').click()
-  await page.getByTestId('group-add').click() // vide : rien ne se crée
+test('champ groupe : Échap referme, Entrée crée ou choisit, vide ne crée rien', async ({ page }) => {
+  await openOptions(page)
+  await page.getByTestId('group-tag').click()
+  await page.getByTestId('target-group').fill('Brouillon')
+  await page.getByTestId('target-group').press('Escape') // ferme le champ
+  await expect(page.getByTestId('target-group')).toHaveCount(0)
   await expect(page.getByTestId('group')).toHaveCount(0)
-  await expect(page.getByTestId('target-group').locator('option')).toHaveCount(1)
+  await page.getByTestId('group-tag').click()
+  await expect(page.getByTestId('target-group')).toHaveValue('') // réinitialisé
+  await expect(page.getByTestId('create-option')).toHaveCount(0) // rien de saisi : pas de création
+  await page.getByTestId('target-group').fill('Dessert')
+  await page.getByTestId('target-group').press('Enter') // crée, sans ajouter d'article
+  await expect(page.getByTestId('group-tag')).toContainText('Dessert')
+  await expect(page.getByTestId('item')).toHaveCount(0)
+  await page.getByTestId('group-tag').click()
+  await page.getByTestId('target-group').fill('divers')
+  await page.getByTestId('target-group').press('Enter') // nom exact : choisi, pas de doublon
+  await expect(page.getByTestId('group-tag')).toContainText('Divers')
+  await expect(page.getByTestId('group-title')).toHaveCount(1)
 })
 
 test('suggestions au clavier : flèches, Entrée (ajoute), Échap (ferme)', async ({ page }) => {

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { addItem, createList, login, newGroup } from './helpers'
+import { addItem, createList, login, newGroup, openOptions, setQty, setTargetGroup } from './helpers'
 
 async function addGroup(page: Page, name: string) {
   await newGroup(page, name)
@@ -15,7 +15,7 @@ test('créer un groupe, y ajouter et déplacer des articles, progression', async
   await group(page, 'Lasagnes').getByTestId('group-item-submit').click()
   await expect(group(page, 'Lasagnes').getByTestId('item')).toHaveCount(1)
 
-  await page.getByTestId('target-group').selectOption({ label: 'Divers' }) // le groupe créé était sélectionné
+  await setTargetGroup(page, 'Divers') // le groupe créé était sélectionné
   await addItem(page, 'Lait') // → Divers
   await expect(group(page, 'Divers').getByTestId('item')).toHaveCount(1)
 

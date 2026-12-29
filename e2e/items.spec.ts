@@ -31,14 +31,14 @@ test('édition et suppression', async ({ page }) => {
   await expect(page.getByTestId('item')).toHaveCount(0)
 })
 
-test('le compteur est sur la ligne du titre, aligné à droite', async ({ page }) => {
-  const title = await page.getByTestId('list-title').boundingBox()
+test('le compteur est sur la ligne des sélecteurs Tout / À acheter, aligné à droite', async ({ page }) => {
+  const todo = await page.getByTestId('filter-todo').boundingBox()
   const stats = await page.getByTestId('stats').boundingBox()
-  expect(title && stats).toBeTruthy()
-  // même ligne (centres verticaux proches) et compteur à droite du titre, collé au bord droit du conteneur
-  expect(Math.abs((stats!.y + stats!.height / 2) - (title!.y + title!.height / 2))).toBeLessThan(title!.height)
-  expect(stats!.x).toBeGreaterThan(title!.x + title!.width)
-  const row = await page.locator('.title-row').boundingBox()
+  expect(todo && stats).toBeTruthy()
+  // même ligne (centres verticaux proches) et compteur à droite des sélecteurs, collé au bord droit du conteneur
+  expect(Math.abs((stats!.y + stats!.height / 2) - (todo!.y + todo!.height / 2))).toBeLessThan(todo!.height / 2)
+  expect(stats!.x).toBeGreaterThan(todo!.x + todo!.width)
+  const row = await page.locator('.filter-row').boundingBox()
   expect(Math.abs((row!.x + row!.width) - (stats!.x + stats!.width))).toBeLessThan(2)
 })
 

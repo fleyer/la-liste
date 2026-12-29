@@ -26,15 +26,39 @@ export async function createList(page: Page, name: string) {
 
 export async function addItem(page: Page, name: string, qty = '') {
   await page.getByTestId('omni').fill(name)
-  if (qty) await page.getByTestId('add-qty').fill(qty)
-  await page.getByTestId('add-submit').click()
+  if (qty) { await setQty(page, qty); await page.getByTestId('add-submit').click() }
+  else await page.getByTestId('omni').press('Enter')
   await expect(page.getByTestId('item-name').filter({ hasText: name })).toBeVisible()
 }
 
-/** Crée un groupe via le « ＋ » du sélecteur ; le groupe devient la cible des prochains ajouts. */
+/** Ouvre la ligne d'options (quantité, groupe) sous le champ : le « ＋ » de la ligne de recherche. */
+export async function openOptions(page: Page) {
+  if (!(await page.getByTestId('add-options').isVisible())) await page.getByTestId('add-submit').click()
+  await expect(page.getByTestId('add-options')).toBeVisible()
+}
+
+/** Saisit la quantité via le tag « Qté ». */
+export async function setQty(page: Page, qty: string) {
+  await openOptions(page)
+  await page.getByTestId('qty-tag').click()
+  await page.getByTestId('add-qty').fill(qty)
+  await page.getByTestId('add-qty').press('Enter')
+}
+
+/** Choisit le groupe cible via le tag « Groupe ». */
+export async function setTargetGroup(page: Page, label: string) {
+  await openOptions(page)
+  await page.getByTestId('group-tag').click()
+  await page.getByTestId('target-group').fill(label)
+  await page.getByTestId('suggestion').filter({ hasText: label }).first().click()
+  await expect(page.getByTestId('group-tag')).toContainText(label)
+}
+
+/** Crée un groupe depuis le tag « Groupe » (champ de recherche → « Créer le groupe ») ; il devient la cible des prochains ajouts. */
 export async function newGroup(page: Page, name: string) {
-  await page.getByTestId('new-group-toggle').click()
-  await page.getByTestId('group-name').fill(name)
-  await page.getByTestId('group-add').click()
+  await openOptions(page)
+  await page.getByTestId('group-tag').click()
+  await page.getByTestId('target-group').fill(name)
+  await page.getByTestId('create-option').click()
   await expect(page.getByTestId('group-title').filter({ hasText: name })).toBeVisible()
 }

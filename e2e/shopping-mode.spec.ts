@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { addItem, createList, login, newGroup } from './helpers'
+import { addItem, createList, login, newGroup, openOptions, setQty, setTargetGroup } from './helpers'
 
 async function setup(page: Page) {
   await login(page); await createList(page, 'Courses')
@@ -8,20 +8,21 @@ async function setup(page: Page) {
   await g.getByTestId('group-add-item').click()
   await g.getByTestId('group-item-name').fill('Pâtes')
   await g.getByTestId('group-item-submit').click()
-  await page.getByTestId('target-group').selectOption({ label: 'Divers' }) // le groupe créé est sélectionné par défaut
+  await setTargetGroup(page, 'Divers') // le groupe créé est sélectionné par défaut
   await addItem(page, 'Lait')
 }
 
 test('en vue « À acheter », plus de création : le champ devient une simple recherche', async ({ page }) => {
   await setup(page)
   await expect(page.getByTestId('add-submit')).toBeVisible()
-  await expect(page.getByTestId('add-qty')).toBeVisible()
-  await expect(page.getByTestId('new-group-toggle')).toBeVisible()
+  await openOptions(page)
+  await expect(page.getByTestId('qty-tag')).toBeVisible()
+  await expect(page.getByTestId('group-tag')).toBeVisible()
   await page.getByTestId('filter-todo').click()
   await expect(page.getByTestId('omni')).toHaveAttribute('placeholder', 'Rechercher un article…')
   await expect(page.getByTestId('add-submit')).toHaveCount(0)
-  await expect(page.getByTestId('add-qty')).toHaveCount(0)
-  await expect(page.getByTestId('new-group-toggle')).toHaveCount(0)
+  await expect(page.getByTestId('qty-tag')).toHaveCount(0)
+  await expect(page.getByTestId('group-tag')).toHaveCount(0)
   await expect(page.getByTestId('target-group')).toHaveCount(0)
   await expect(page.getByTestId('group-add-item')).toHaveCount(0)
   await page.getByTestId('omni').fill('nouvel article')

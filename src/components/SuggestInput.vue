@@ -7,6 +7,8 @@ const props = defineProps<{
   suggestions: Suggestion[]
   createLabel?: string | null // si défini : dernière ligne « Créer … »
   placeholder?: string
+  ariaLabel?: string
+  testid?: string
 }>()
 const emit = defineEmits<{ 'update:modelValue': [v: string]; pick: [s: Suggestion]; create: [] }>()
 
@@ -50,10 +52,10 @@ defineExpose({ focus: () => input.value?.focus() })
 
 <template>
   <div class="suggest">
-    <input ref="input" :value="modelValue" :placeholder="placeholder" aria-label="Rechercher ou ajouter un article"
+    <input ref="input" :value="modelValue" :placeholder="placeholder" :aria-label="ariaLabel ?? 'Rechercher ou ajouter un article'"
       type="search" autocomplete="off" enterkeyhint="done"
       role="combobox" aria-autocomplete="list" :aria-expanded="open" :aria-controls="`sg-${uid}`"
-      :aria-activedescendant="active >= 0 ? `sg-${uid}-${active}` : undefined" data-testid="omni"
+      :aria-activedescendant="active >= 0 ? `sg-${uid}-${active}` : undefined" :data-testid="testid ?? 'omni'"
       @input="onInput" @keydown="onKey" @focus="focused = true" @blur="focused = false" />
     <ul v-if="open" :id="`sg-${uid}`" class="suggest-list" role="listbox" data-testid="suggestions">
       <li v-for="(o, i) in options" :id="`sg-${uid}-${i}`" :key="o.kind === 'suggest' ? o.s.name : 'create'" role="option"
