@@ -5,6 +5,7 @@ import { debounce } from '@/lib/debounce'
 import type { Change } from '@/lib/types'
 import { useDetail } from '@/stores/detail'
 import { useNetwork } from '@/stores/network'
+import DropdownMenu from '@/components/DropdownMenu.vue'
 import ItemRow from '@/components/ItemRow.vue'
 import SharePanel from '@/components/SharePanel.vue'
 import SuggestInput from '@/components/SuggestInput.vue'
@@ -96,7 +97,9 @@ function removeGroup(id: string, n: string) {
           <button class="primary" data-testid="rename-save">OK</button>
         </form>
         <button v-if="!renaming" aria-label="Partager la liste" :disabled="!network.online" :title="network.online ? '' : 'Disponible en ligne'" data-testid="open-share" @click="showShare = !showShare">👥</button>
-        <button v-if="!renaming" aria-label="Renommer la liste" :disabled="!network.online" :title="network.online ? '' : 'Disponible en ligne'" data-testid="rename" @click="startRename">✏️</button>
+        <DropdownMenu v-if="!renaming" label="Actions de la liste" testid="list-menu">
+          <button :disabled="!network.online" :title="network.online ? '' : 'Disponible en ligne'" data-testid="rename" @click="startRename">✏️ Renommer</button>
+        </DropdownMenu>
         <span class="muted stats" data-testid="stats">{{ d.stats.remaining }} à prendre sur {{ d.stats.total }}</span>
       </div>
       <SharePanel v-if="showShare" ref="share" :list="d.list" @close="showShare = false" @code-changed="(c) => d.list && (d.list = { ...d.list, invite_code: c })" />

@@ -15,8 +15,12 @@ export async function login(page: Page) {
 }
 
 export async function createList(page: Page, name: string) {
+  await page.getByTestId('new-list-toggle').click()
   await page.getByTestId('new-list-name').fill(name)
   await page.getByTestId('create-list').click()
+  const card = page.getByTestId('list-card').filter({ hasText: name })
+  await expect(card.getByTestId('new-badge')).toBeVisible() // créée, sans navigation automatique
+  await card.getByRole('link').click()
   await expect(page.getByTestId('list-title')).toHaveText(name)
 }
 

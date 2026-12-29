@@ -20,6 +20,7 @@ test('la page d\'accueil se met à jour quand une liste est créée ailleurs', a
   await login(page)
   const other = await context.newPage()
   await other.goto('/')
+  await other.getByTestId('new-list-toggle').click()
   await other.getByTestId('new-list-name').fill('Depuis ailleurs')
   await other.getByTestId('create-list').click()
   await expect(page.getByTestId('list-card')).toContainText('Depuis ailleurs')

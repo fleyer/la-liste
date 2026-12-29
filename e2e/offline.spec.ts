@@ -50,12 +50,14 @@ test('hors ligne : création de liste, partage et renommage sont désactivés', 
   await context.setOffline(true)
   await expect(page.getByTestId('offline-banner')).toBeVisible()
   await expect(page.getByTestId('open-share')).toBeDisabled()
+  await page.getByTestId('list-menu').click()
   await expect(page.getByTestId('rename')).toBeDisabled()
   await page.getByRole('link', { name: '← Listes' }).click()
-  await expect(page.getByTestId('create-list')).toBeDisabled()
+  await expect(page.getByTestId('new-list-toggle')).toBeDisabled()
+  await page.getByTestId('list-menu').click()
   await expect(page.getByTestId('delete-list')).toBeDisabled()
   await context.setOffline(false)
-  await expect(page.getByTestId('create-list')).toBeEnabled()
+  await expect(page.getByTestId('new-list-toggle')).toBeEnabled()
 })
 
 test('hors ligne : un groupe et son article créés hors ligne arrivent liés', async ({ page, context }) => {
