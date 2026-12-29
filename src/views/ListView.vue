@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { repo } from '@/lib'
 import { debounce } from '@/lib/debounce'
 import type { Change } from '@/lib/types'
@@ -64,9 +65,16 @@ function deleteSelected() {
   if (n > 1 && !confirm(`Supprimer ${n} articles ?`)) return
   void d.removeSelected()
 }
+// bouton retour (spec 15) : le mode sélection occupe une entrée d'historique (?sel=1) ; « retour » la quitte au lieu de quitter la page
+const route = useRoute(); const router = useRouter()
+watch(() => d.selecting, (on) => {
+  if (on && !route.query.sel) void router.push({ query: { ...route.query, sel: '1' } })
+  else if (!on && route.query.sel) router.back() // sortie par ✕, Échap, action… : on retire l'entrée ajoutée
+})
+watch(() => route.query.sel, (v) => { if (!v && d.selecting) d.clearSelection() }) // retour du navigateur
 const onKeyEsc = (e: KeyboardEvent) => { if (e.key === 'Escape' && d.selecting) d.clearSelection() }
 const onVisible = () => { if (document.visibilityState === 'visible') reload() }
-onMounted(() => { start(); document.addEventListener('visibilitychange', onVisible); document.addEventListener('keydown', onKeyEsc) })
+onMounted(() => { if (route.query.sel) void router.replace({ query: {} }); start(); document.addEventListener('visibilitychange', onVisible); document.addEventListener('keydown', onKeyEsc) })
 onUnmounted(() => { off?.(); document.removeEventListener('visibilitychange', onVisible); document.removeEventListener('keydown', onKeyEsc); reload.cancel(); d.reset() })
 watch(() => props.id, start)
 

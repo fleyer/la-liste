@@ -98,6 +98,22 @@ test('sortie : ✕, Échap, désélection du dernier article, changement de filt
   await expect(row(page, 'Lait').getByTestId('item-check')).not.toBeChecked() // rien n'a changé
 })
 
+test('bouton retour : quitte le mode sélection sans quitter la liste', async ({ page }) => {
+  await longPress(page, 'Lait')
+  await row(page, 'Pain').getByTestId('item-name').click()
+  await page.goBack()
+  await expect(page.getByTestId('selection-bar')).toHaveCount(0)
+  await expect(page.getByTestId('list-title')).toHaveText('Courses') // toujours sur la liste
+  await expect(row(page, 'Lait').getByTestId('item-check')).not.toBeChecked() // rien modifié
+
+  await longPress(page, 'Lait') // le mode peut être relancé
+  await expect(page.getByTestId('selection-bar')).toBeVisible()
+  await page.getByTestId('selection-cancel').click() // sortie par ✕ : l'entrée d'historique est retirée
+  await expect(page.getByTestId('selection-bar')).toHaveCount(0)
+  await page.goBack() // un seul retour suffit pour revenir à l'accueil
+  await expect(page.getByRole('heading', { name: 'Mes listes' })).toBeVisible()
+})
+
 test('entrée par le menu « ⋯ » (clavier / lecteur d\'écran)', async ({ page }) => {
   await row(page, 'Pain').getByTestId('item-menu').click()
   await page.getByTestId('item-select-menu').click()

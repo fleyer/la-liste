@@ -14,7 +14,7 @@ Agir sur **plusieurs articles à la fois** (cocher, décocher, supprimer) sans p
 - Les lignes affichent un **indicateur de sélection** (case ronde cochée ou vide, mise en surbrillance de la ligne) à la place de la case « pris / pas pris » ; la coche normale est suspendue.
 - **Un appui bref** sur une ligne la sélectionne / désélectionne. Ses menus « ⋯ », l'édition en place et les en-têtes de groupe restent utilisables mais ne touchent pas à la sélection.
 - Un en-tête de groupe propose « tout sélectionner » (remplace « tout cocher » tant que le mode est actif) : sélectionne ou désélectionne les articles **visibles** du groupe.
-- **Sortie du mode** : bouton ✕ de la barre, touche Échap, bouton « retour » du navigateur / de l'appareil, désélection du dernier article, changement de filtre Tout / À acheter, changement de liste, ou fin d'une action.
+- **Sortie du mode** : bouton ✕ de la barre, touche Échap, bouton « retour » du navigateur / de l'appareil (le mode occupe une entrée d'historique, `?sel=1` : « retour » le ferme sans quitter la page), désélection du dernier article, changement de filtre Tout / À acheter, changement de liste, ou fin d'une action.
 - Les articles supprimés par un autre membre (temps réel, spec 09) sortent de la sélection ; si elle devient vide, le mode se ferme.
 - Pendant la sélection, le champ « Rechercher ou ajouter » reste utilisable ; la sélection ne dépend pas de la recherche (un article sélectionné puis masqué par la recherche reste sélectionné et compté).
 
