@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, onUnmounted, ref, watch } from 'vue'
 import { useDismiss } from '@/composables/useDismiss'
+import { useTheme } from '@/composables/useTheme'
 import { useAuth } from '@/stores/auth'
 import { useNetwork } from '@/stores/network'
-import { applyTheme, currentTheme, storedTheme, type Theme } from '@/lib/theme'
 import { useRoute, useRouter } from 'vue-router'
 const auth = useAuth(); const router = useRouter(); const route = useRoute()
 const network = useNetwork()
@@ -11,20 +11,15 @@ async function out() {
   if (network.pending && !confirm(`${network.pending} modification(s) non synchronisée(s) seront perdues. Se déconnecter quand même ?`)) return
   await auth.signOut(); await router.replace('/login') }
 
-// thème affiché : choix mémorisé, sinon réglage du système (suivi en direct tant qu'aucun choix n'est fait)
-const theme = ref<Theme>(currentTheme())
-const toggleTheme = () => { theme.value = theme.value === 'dark' ? 'light' : 'dark'; applyTheme(theme.value) }
+const { theme, toggleTheme } = useTheme()
 const themeLabel = computed(() => (theme.value === 'dark' ? '🌙 Sombre' : '☀️ Clair'))
-const media = typeof matchMedia === 'function' ? matchMedia('(prefers-color-scheme: dark)') : null
-const onSystem = () => { if (!storedTheme()) theme.value = currentTheme() }
 
 // nom et déconnexion sont repliés dans un menu ☰ (sur tous les écrans, voir style.css)
 const open = ref(false)
 const who = ref<HTMLElement | null>(null)
 watch(() => route.fullPath, () => { open.value = false })
 useDismiss(who, open)
-onMounted(() => media?.addEventListener('change', onSystem))
-onUnmounted(() => { media?.removeEventListener('change', onSystem); if (doneTimer) clearTimeout(doneTimer) })
+onUnmounted(() => { if (doneTimer) clearTimeout(doneTimer) })
 
 // synchronisation : le ☰ devient une icône qui tourne (bleu), puis reste un instant en vert une fois terminé, sans décaler la mise en page
 const sync = ref<'idle' | 'syncing' | 'done'>('idle')
