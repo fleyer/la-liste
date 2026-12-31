@@ -139,6 +139,7 @@ function removeGroup(id: string, n: string) {
     <template v-else-if="d.list">
       <div class="title-row">
         <RouterLink to="/" class="back">← Listes</RouterLink>
+        <span class="crumb-sep muted" aria-hidden="true">/</span>
         <h1 v-if="!renaming" data-testid="list-title">{{ d.list.name }}</h1>
         <form v-else class="row grow" @submit.prevent="saveRename">
           <input v-model="title" aria-label="Nom de la liste" data-testid="rename-input" />
