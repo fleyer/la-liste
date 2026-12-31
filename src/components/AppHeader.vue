@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { useDismiss } from '@/composables/useDismiss'
 import { useAuth } from '@/stores/auth'
 import { useNetwork } from '@/stores/network'
 import { applyTheme, currentTheme, storedTheme, type Theme } from '@/lib/theme'
@@ -21,10 +22,9 @@ const onSystem = () => { if (!storedTheme()) theme.value = currentTheme() }
 const open = ref(false)
 const who = ref<HTMLElement | null>(null)
 watch(() => route.fullPath, () => { open.value = false })
-const onPointer = (e: Event) => { if (!who.value?.contains(e.target as Node)) open.value = false }
-const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') open.value = false }
-onMounted(() => { media?.addEventListener('change', onSystem); document.addEventListener('pointerdown', onPointer); document.addEventListener('keydown', onKey) })
-onUnmounted(() => { media?.removeEventListener('change', onSystem); document.removeEventListener('pointerdown', onPointer); document.removeEventListener('keydown', onKey); if (doneTimer) clearTimeout(doneTimer) })
+useDismiss(who, open)
+onMounted(() => media?.addEventListener('change', onSystem))
+onUnmounted(() => { media?.removeEventListener('change', onSystem); if (doneTimer) clearTimeout(doneTimer) })
 
 // synchronisation : le ☰ devient une icône qui tourne (bleu), puis reste un instant en vert une fois terminé, sans décaler la mise en page
 const sync = ref<'idle' | 'syncing' | 'done'>('idle')
