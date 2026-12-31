@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { nextTick, onMounted, onUnmounted, ref } from 'vue'
+import { useOnVisible } from '@/composables/useOnVisible'
 import { useLists } from '@/stores/lists'
 import { useAuth } from '@/stores/auth'
 import { useNetwork } from '@/stores/network'
@@ -35,9 +36,9 @@ async function saveRename() {
   if (!id || !n) return
   try { await store.rename(id, n) } catch (e) { err.value = (e as Error).message }
 }
-const onVisible = () => { if (document.visibilityState === 'visible') void store.load() }
-onMounted(() => { store.watch(); document.addEventListener('visibilitychange', onVisible) })
-onUnmounted(() => { store.stop(); document.removeEventListener('visibilitychange', onVisible) })
+useOnVisible(() => void store.load())
+onMounted(() => store.watch())
+onUnmounted(() => store.stop())
 const offlineTitle = () => (network.online ? '' : 'Disponible en ligne')
 </script>
 

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { useOnVisible } from '@/composables/useOnVisible'
 import { repo } from '@/lib'
 import { debounce } from '@/lib/debounce'
 import { useDetail } from '@/stores/detail'
@@ -56,7 +57,6 @@ function start() {
   off?.(); reload.cancel(); d.reset(); void d.load(props.id); void d.loadHistory()
   off = repo.subscribe(props.id, reload) // les lignes modifiées arrivent par le store ; ici, seulement les relectures
 }
-// filet de sécurité : au retour sur l'onglet (pas au simple focus, qui se déclenche dès qu'on revient des outils de développement)
 const groupAllSelected = (s: { items: { id: string }[] }) => s.items.length > 0 && s.items.every((i) => d.selected.includes(i.id))
 function deleteSelected() {
   const n = d.selected.length
@@ -71,9 +71,9 @@ watch(() => d.selecting, (on) => {
 })
 watch(() => route.query.sel, (v) => { if (!v && d.selecting) d.clearSelection() }) // retour du navigateur
 const onKeyEsc = (e: KeyboardEvent) => { if (e.key === 'Escape' && d.selecting) d.clearSelection() }
-const onVisible = () => { if (document.visibilityState === 'visible') reload() }
-onMounted(() => { if (route.query.sel) void router.replace({ query: {} }); start(); document.addEventListener('visibilitychange', onVisible); document.addEventListener('keydown', onKeyEsc) })
-onUnmounted(() => { off?.(); document.removeEventListener('visibilitychange', onVisible); document.removeEventListener('keydown', onKeyEsc); reload.cancel(); d.reset() })
+useOnVisible(reload) // filet de sécurité : relecture au retour sur l'onglet
+onMounted(() => { if (route.query.sel) void router.replace({ query: {} }); start(); document.addEventListener('keydown', onKeyEsc) })
+onUnmounted(() => { off?.(); document.removeEventListener('keydown', onKeyEsc); reload.cancel(); d.reset() })
 watch(() => props.id, start)
 
 function startRename() { title.value = d.list?.name ?? ''; renaming.value = true }
