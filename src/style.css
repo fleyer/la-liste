@@ -36,6 +36,7 @@ input, select { font: inherit; border: 1px solid var(--border); border-radius: 8
 .card a { color: inherit; text-decoration:none; }
 .badge { margin-left:.5rem; font-size:.75rem; background:var(--green-soft); color:var(--green-ink); padding:.1rem .45rem; border-radius:99px; }
 .title-row { display:flex; align-items:center; flex-wrap:wrap; gap:.5rem; }
+.title-row > .back, .title-row > .crumb-sep, .title-row > h1 { line-height:1.2; align-self:center; }
 .title-row .crumb-sep { margin:0 -.1rem; }
 .title-row .back { white-space:nowrap; }
 .title-row h1 { flex:1; min-width:0; overflow-wrap:anywhere; margin:0; }
