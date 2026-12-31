@@ -44,6 +44,7 @@ test('suggestion du catalogue : un clic ajoute directement l\'article', async ({
 test('suggestion de l\'historique : quantité reprise, article déjà présent exclu', async ({ page }) => {
   await addItem(page, 'Lait d\'amande', '2 L')
   await page.getByTestId('item-check').click() // coché → de nouveau suggérable
+  await expect(page.getByTestId('item')).toHaveClass(/checked/) // attendre que le store l'ait pris en compte
   await page.getByTestId('omni').fill('lait d')
   await page.getByTestId('suggestion').first().click()
   await expect(page.getByTestId('item')).toHaveCount(2)
