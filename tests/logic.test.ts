@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildSections, counts, flattenSections, inviteLink, isAllDone } from '@/lib/logic'
+import { buildSections, counts, flattenSections, inviteLink, isAllDone, takenItems } from '@/lib/logic'
 import type { Group, Item } from '@/lib/types'
 
 const g = (id: string, position = 0): Group => ({ id, list_id: 'l', name: id, position, created_at: '2024-01-0' + (position + 1) })
@@ -67,5 +67,22 @@ describe('flattenSections', () => {
   })
   it('rien à afficher → aucune section', () => {
     expect(flattenSections(buildSections(groups, [mk('1', 'A', true)], 'todo'))).toEqual([])
+  })
+})
+
+describe('takenItems', () => {
+  const at = (id: string, checked_at: string | null, checked = true): Item => ({ ...mk(id, null, checked), checked_at })
+  it('ne garde que les cochés, du plus récent au plus ancien', () => {
+    const r = takenItems([at('a', '2024-01-01T10:00:00Z'), at('bb', '2024-01-01T12:00:00Z'), at('ccc', null, false)])
+    expect(r.map((i) => i.id)).toEqual(['bb', 'a'])
+  })
+  it('filtre par la recherche et gère le vide', () => {
+    const items = [at('lait', '2024-01-01T10:00:00Z'), at('pain', '2024-01-01T11:00:00Z')]
+    expect(takenItems(items, 'LAI').map((i) => i.id)).toEqual(['lait'])
+    expect(takenItems(items, 'zzz')).toEqual([])
+    expect(takenItems([])).toEqual([])
+  })
+  it('sans checked_at, retombe sur l\'ordre habituel', () => {
+    expect(takenItems([at('bb', null), at('a', null)]).map((i) => i.id)).toEqual(['a', 'bb'])
   })
 })

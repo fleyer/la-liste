@@ -14,12 +14,13 @@ test('recherche : accents, casse, combinaison avec « À acheter »', async ({ p
   await expect(page.getByTestId('item')).toHaveCount(2)
   await page.getByTestId('item').filter({ hasText: 'Crevettes' }).getByTestId('item-check').click()
   await page.getByTestId('filter-todo').click()
-  await expect(page.getByTestId('item')).toHaveCount(1)
+  await expect(page.getByTestId('group').getByTestId('item')).toHaveCount(1) // Crevettes est dans « Pris »
+  await expect(page.getByTestId('taken').getByTestId('item')).toHaveCount(1)
 
   await page.getByTestId('omni').fill('zzz')
   await expect(page.getByTestId('no-match')).toBeVisible()
   await page.getByTestId('omni').fill('')
-  await expect(page.getByTestId('item')).toHaveCount(2)
+  await expect(page.getByTestId('item')).toHaveCount(3)
 })
 
 test('recherche : les groupes sans résultat sont masqués', async ({ page }) => {

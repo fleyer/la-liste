@@ -40,6 +40,14 @@ export function buildSections(groups: Group[], items: Item[], filter: Filter, qu
   return sections.filter((s) => s.group !== null || s.total > 0)
 }
 
+/** Articles cochés (section « Pris »), filtrés par la recherche, du plus récemment coché au plus ancien. */
+export function takenItems(items: Item[], query = ''): Item[] {
+  const q = normalize(query)
+  return items
+    .filter((i) => i.checked && (!q || normalize(i.name).includes(q)))
+    .sort((a, b) => (b.checked_at ?? '').localeCompare(a.checked_at ?? '') || byPos(a, b))
+}
+
 /** Vue « dégroupée » : une seule section plate, ordre des groupes conservé. */
 export function flattenSections(sections: Section[]): Section[] {
   const items = sections.flatMap((s) => s.items)

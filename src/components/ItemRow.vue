@@ -3,7 +3,7 @@ import { onUnmounted, ref } from 'vue'
 import type { Group, Item } from '@/lib/types'
 import DropdownMenu from '@/components/DropdownMenu.vue'
 
-const props = defineProps<{ item: Item; groups: Group[]; groupLabel?: string | null; selecting?: boolean; selected?: boolean }>()
+const props = defineProps<{ item: Item; groups: Group[]; groupLabel?: string | null; selecting?: boolean; selected?: boolean; readonly?: boolean }>()
 const emit = defineEmits<{
   toggle: []
   save: [patch: { name: string; quantity: string | null; group_id: string | null }]
@@ -55,7 +55,7 @@ function save() {
         <span v-if="item.quantity" class="qty muted">{{ item.quantity }}</span>
         <small v-if="groupLabel" class="tag muted" data-testid="item-group">{{ groupLabel }}</small>
       </label>
-      <DropdownMenu :label="`Actions pour ${item.name}`" testid="item-menu">
+      <DropdownMenu v-if="!readonly" :label="`Actions pour ${item.name}`" testid="item-menu">
         <button data-testid="item-select-menu" @click="emit('select')">☑ Sélectionner</button>
         <button data-testid="item-edit" @click="edit">✏️ Modifier</button>
         <button class="danger" data-testid="item-delete" @click="emit('remove')">🗑 Supprimer</button>

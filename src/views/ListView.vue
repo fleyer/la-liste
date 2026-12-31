@@ -19,6 +19,7 @@ const qty = ref('')
 const targetGroup = ref('') // groupe cible des articles créés via le champ ('' = Divers)
 const nameInput = ref<InstanceType<typeof SuggestInput> | null>(null)
 const isAll = computed(() => d.filter === 'all')
+const takenOpen = ref(true)
 const text = computed(() => d.query.trim())
 const target = computed(() => (d.groups.some((g) => g.id === targetGroup.value) ? targetGroup.value : ''))
 const suggestions = computed(() => (isAll.value ? d.suggestionsFor(d.query) : []))
@@ -142,7 +143,7 @@ function removeGroup(id: string, n: string) {
           <input v-model="title" aria-label="Nom de la liste" data-testid="rename-input" />
           <button class="primary" data-testid="rename-save">OK</button>
         </form>
-        <DropdownMenu v-if="!renaming" class="title-menu" label="Actions de la liste" testid="list-menu">
+        <DropdownMenu v-if="!renaming && isAll" class="title-menu" label="Actions de la liste" testid="list-menu">
           <button :disabled="!network.online" :title="network.online ? '' : 'Disponible en ligne'" data-testid="open-share" @click="showShare = !showShare">👥 Partager</button>
           <button :disabled="!network.online" :title="network.online ? '' : 'Disponible en ligne'" data-testid="rename" @click="startRename">✏️ Renommer</button>
         </DropdownMenu>
@@ -191,7 +192,7 @@ function removeGroup(id: string, n: string) {
 
       <p v-if="d.filter === 'todo' && d.allDone" class="done" data-testid="all-done">Tout est pris 🎉</p>
 
-      <p v-if="d.query && !d.displaySections.length" class="muted" data-testid="no-match">Aucun article ne correspond.<template v-if="canCreate"> Entrée pour créer « {{ text }} ».</template></p>
+      <p v-if="d.query && !d.displaySections.length && !d.taken.length" class="muted" data-testid="no-match">Aucun article ne correspond.<template v-if="canCreate"> Entrée pour créer « {{ text }} ».</template></p>
 
       <section v-for="s in d.displaySections" :key="key(s.group)" class="group" data-testid="group">
         <header v-if="!d.flat" class="group-head">
@@ -206,7 +207,7 @@ function removeGroup(id: string, n: string) {
             @click="d.selectMany(s.items.map((i) => i.id), !groupAllSelected(s))">{{ groupAllSelected(s) ? '◉' : '○' }}</button>
           <button v-else-if="s.total" :aria-label="s.done === s.total ? 'Tout décocher' : 'Tout cocher'" data-testid="group-check-all"
             @click="d.checkGroup(s.group?.id ?? null, s.done !== s.total)">{{ s.done === s.total ? '☐' : '☑' }}</button>
-          <DropdownMenu v-if="s.group" :label="`Actions du groupe ${s.group.name}`" testid="group-menu">
+          <DropdownMenu v-if="s.group && isAll" :label="`Actions du groupe ${s.group.name}`" testid="group-menu">
             <button data-testid="group-rename" @click="renameGroup(s.group.id, s.group.name)">✏️ Renommer</button>
             <button class="danger" data-testid="group-delete" @click="removeGroup(s.group.id, s.group.name)">🗑 Supprimer</button>
           </DropdownMenu>
@@ -217,8 +218,23 @@ function removeGroup(id: string, n: string) {
         </form>
         <ul v-show="d.flat || !collapsed[key(s.group)]" class="items">
           <ItemRow v-for="i in s.items" :key="i.id" :item="i" :groups="d.groups" :group-label="d.flat ? d.groupName(i.group_id) : null"
-            :selecting="d.selecting" :selected="d.selected.includes(i.id)" @select="d.startSelect(i.id)" @pick="d.toggleSelect(i.id)"
+            :selecting="d.selecting" :readonly="!isAll" :selected="d.selected.includes(i.id)" @select="d.startSelect(i.id)" @pick="d.toggleSelect(i.id)"
             @toggle="d.toggle(i)" @save="(p) => d.updateItem(i.id, p)" @remove="d.removeItem(i.id)" />
+        </ul>
+      </section>
+
+      <section v-if="d.taken.length" class="group taken" data-testid="taken">
+        <header class="group-head">
+          <button class="fold" :aria-label="takenOpen ? 'Replier les articles pris' : 'Déplier les articles pris'" data-testid="taken-fold"
+            @click="takenOpen = !takenOpen">{{ takenOpen ? '▾' : '▸' }}</button>
+          <h2 data-testid="taken-title">Pris ({{ d.taken.length }})</h2>
+          <span class="grow" />
+          <button data-testid="uncheck-all" @click="d.uncheckAll()">Tout décocher</button>
+        </header>
+        <ul v-show="takenOpen" class="items">
+          <ItemRow v-for="i in d.taken" :key="i.id" :item="i" :groups="d.groups" :group-label="d.groupName(i.group_id) ?? 'Divers'" readonly
+            :selecting="d.selecting" :selected="d.selected.includes(i.id)" @select="d.startSelect(i.id)" @pick="d.toggleSelect(i.id)"
+            @toggle="d.toggle(i)" />
         </ul>
       </section>
 
@@ -226,10 +242,10 @@ function removeGroup(id: string, n: string) {
         <button aria-label="Annuler la sélection" data-testid="selection-cancel" @click="d.clearSelection()">✕</button>
         <span class="grow" aria-live="polite" data-testid="selection-count">{{ d.selected.length }} sélectionné{{ d.selected.length > 1 ? 's' : '' }}</span>
         <button data-testid="selection-check" @click="d.checkSelected()">{{ d.selectedAllChecked ? '☐ Décocher' : '☑ Cocher' }}</button>
-        <button class="danger" data-testid="selection-delete" @click="deleteSelected">🗑 Supprimer</button>
+        <button v-if="isAll" class="danger" data-testid="selection-delete" @click="deleteSelected">🗑 Supprimer</button>
       </div>
 
-      <div class="row bulk" v-if="d.stats.total">
+      <div class="row bulk" v-if="isAll && d.stats.total">
         <button data-testid="uncheck-all" @click="d.uncheckAll()">Décocher tout</button>
       </div>
     </template>

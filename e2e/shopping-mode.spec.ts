@@ -59,9 +59,10 @@ test('dégrouper : liste plate sans en-têtes, avec le nom du groupe en étiquet
   await expect(page.getByTestId('item')).toHaveCount(2)
   await expect(page.getByTestId('item').filter({ hasText: 'Pâtes' }).getByTestId('item-group')).toHaveText('Lasagnes')
   await expect(page.getByTestId('item').filter({ hasText: 'Lait' }).getByTestId('item-group')).toHaveCount(0)
-  // cocher fait disparaître l'article, y compris en vue plate
+  // cocher sort l'article de la liste principale (il passe dans « Pris »), y compris en vue plate
   await page.getByTestId('item').filter({ hasText: 'Pâtes' }).getByTestId('item-check').click()
-  await expect(page.getByTestId('item')).toHaveCount(1)
+  await expect(page.getByTestId('group').getByTestId('item')).toHaveCount(1)
+  await expect(page.getByTestId('taken').getByTestId('item')).toHaveCount(1)
   await page.getByTestId('toggle-grouped').click()
   await expect(page.getByTestId('group-title')).toHaveCount(1)
 })

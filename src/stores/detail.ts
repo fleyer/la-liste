@@ -2,7 +2,7 @@ import { defineStore } from 'pinia'
 import { computed, ref, watch } from 'vue'
 import { repo } from '@/lib'
 import { CATALOG } from '@/lib/catalog'
-import { buildSections, counts, flattenSections, allSelectedChecked, isAllDone, normalize, pruneIds, suggest, toggleId, type HistoryEntry, type Suggestion } from '@/lib/logic'
+import { buildSections, counts, flattenSections, allSelectedChecked, isAllDone, normalize, pruneIds, suggest, takenItems, toggleId, type HistoryEntry, type Suggestion } from '@/lib/logic'
 import type { Change, Filter, Group, Item, List } from '@/lib/types'
 
 export const useDetail = defineStore('detail', () => {
@@ -47,6 +47,7 @@ export const useDetail = defineStore('detail', () => {
   }
   const flat = computed(() => filter.value === 'todo' && !grouped.value)
   const displaySections = computed(() => (flat.value ? flattenSections(sections.value) : sections.value))
+  const taken = computed(() => (filter.value === 'todo' ? takenItems(items.value, query.value) : []))
   const hasItem = (name: string) => items.value.some((i) => normalize(i.name) === normalize(name))
   const groupName = (id: string | null) => groups.value.find((g) => g.id === id)?.name ?? null
   const allDone = computed(() => isAllDone(items.value))
@@ -165,6 +166,6 @@ export const useDetail = defineStore('detail', () => {
   }
 
   function reset() { selected.value = []; query.value = ''; list.value = null; groups.value = []; items.value = []; loading.value = true; notFound.value = false; error.value = '' }
-  return { list, groups, items, loading, notFound, error, sections, stats, filter, setFilter, allDone, grouped, setGrouped, flat, displaySections, groupName, hasItem,
+  return { list, groups, items, loading, notFound, error, sections, stats, filter, setFilter, allDone, grouped, setGrouped, flat, displaySections, taken, groupName, hasItem,
     query, applyChange, loadHistory, suggestionsFor, load, addGroup, renameGroup, deleteGroup, checkGroup, addItem, toggle, updateItem, removeItem, setChecked, uncheckAll, selected, selecting, selectedAllChecked, toggleSelect, startSelect, clearSelection, selectMany, checkSelected, removeSelected, rename, reset }
 })
