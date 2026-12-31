@@ -33,6 +33,10 @@ cp .env.example .env   # renseigner l'URL et la clé publique du projet
 npm run dev
 ```
 
+## Conventions
+
+La logique réutilisable des composants va dans des composables (`src/composables/`) quand le cas s'y prête : voir [les consignes](CLAUDE.md#composables).
+
 ## Commandes
 
 | Commande | Rôle |
