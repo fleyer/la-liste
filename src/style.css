@@ -18,6 +18,7 @@ button.primary { background: var(--green); color: #fff; border-color: var(--gree
 button.danger { color: var(--danger); }
 input, select { font: inherit; border: 1px solid var(--border); border-radius: 8px; padding: .5rem .6rem; background: var(--input); color: var(--text); }
 .theme-toggle { margin-left:auto; margin-right:.5rem; padding:.3rem .4rem .3rem .8rem; } /* interrupteur à droite du texte */
+.menu-theme { justify-content:space-between; padding:.4rem .5rem .4rem .8rem; }
 .app-header { display:flex; justify-content: space-between; align-items:center; padding:.6rem 1rem; background:var(--card); border-bottom:1px solid var(--border); position: sticky; top:0; z-index:5; }
 .brand { font-weight: 700; color: var(--green); text-decoration: none; }
 .who { position:relative; font-size:.9rem; }

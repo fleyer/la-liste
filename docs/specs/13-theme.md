@@ -7,7 +7,7 @@
 - Si le stockage est indisponible, le choix vaut pour la session sans erreur.
 
 ## Interface
-- Toggle **pill** (même composant visuel que « À acheter », `.toggle-pill`, libellé = thème actif : « ☀️ Clair » / « 🌙 Sombre ») dans l'en-tête : interrupteur à droite du libellé, activé = thème sombre, visible connecté ou non (page de login comprise) et sur petit écran (hors du menu replié, cf. spec 03).
+- Toggle **pill** (même composant visuel que « À acheter », `.toggle-pill`, libellé = thème actif : « ☀️ Clair » / « 🌙 Sombre ») interrupteur à droite du libellé, activé = thème sombre. Connecté : il est dans le **menu déroulant ☰ du header** (cf. spec 03), sous le nom et au-dessus de « Déconnexion ». Non connecté (page de login) : il reste directement dans l'en-tête, pour rester accessible.
 - `data-testid="theme-toggle"`, `role="switch"`, `aria-checked` = thème sombre actif.
 
 ## Implémentation

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useAuth } from '@/stores/auth'
 import { useNetwork } from '@/stores/network'
 import { applyTheme, currentTheme, storedTheme, type Theme } from '@/lib/theme'
@@ -13,6 +13,7 @@ async function out() {
 // thème affiché : choix mémorisé, sinon réglage du système (suivi en direct tant qu'aucun choix n'est fait)
 const theme = ref<Theme>(currentTheme())
 const toggleTheme = () => { theme.value = theme.value === 'dark' ? 'light' : 'dark'; applyTheme(theme.value) }
+const themeLabel = computed(() => (theme.value === 'dark' ? '🌙 Sombre' : '☀️ Clair'))
 const media = typeof matchMedia === 'function' ? matchMedia('(prefers-color-scheme: dark)') : null
 const onSystem = () => { if (!storedTheme()) theme.value = currentTheme() }
 
@@ -42,8 +43,9 @@ const syncLabel = () => (sync.value === 'syncing' ? 'Synchronisation…' : sync.
 <template>
   <header class="app-header">
     <RouterLink to="/" class="brand">🛒 Courses</RouterLink>
-    <button class="toggle-pill theme-toggle" :class="{ on: theme === 'dark' }" role="switch" :aria-checked="theme === 'dark'"
-      aria-label="Thème sombre" data-testid="theme-toggle" @click="toggleTheme">{{ theme === 'dark' ? '🌙 Sombre' : '☀️ Clair' }}<span class="dot"></span></button>
+    <!-- connecté : l'interrupteur est dans le menu ☰ ; sinon (écran de connexion) il reste dans l'en-tête -->
+    <button v-if="!auth.user && !auth.loading" class="toggle-pill theme-toggle" :class="{ on: theme === 'dark' }" role="switch" :aria-checked="theme === 'dark'"
+      aria-label="Thème sombre" data-testid="theme-toggle" @click="toggleTheme">{{ themeLabel }}<span class="dot"></span></button>
     <div v-if="auth.user" ref="who" class="who">
       <button class="menu-toggle" aria-label="Menu du compte" aria-controls="account-menu" :aria-expanded="open"
         data-testid="menu-toggle" @click="open = !open">
@@ -60,6 +62,8 @@ const syncLabel = () => (sync.value === 'syncing' ? 'Synchronisation…' : sync.
       <div id="account-menu" class="account" :class="{ open }">
         <img v-if="auth.user.avatar_url" :src="auth.user.avatar_url" alt="" referrerpolicy="no-referrer" />
         <span data-testid="user-name">{{ auth.user.name }}</span>
+        <button class="toggle-pill menu-theme" :class="{ on: theme === 'dark' }" role="switch" :aria-checked="theme === 'dark'"
+          aria-label="Thème sombre" data-testid="theme-toggle" @click="toggleTheme">{{ themeLabel }}<span class="dot"></span></button>
         <button data-testid="logout" @click="out">Déconnexion</button>
       </div>
     </div>
