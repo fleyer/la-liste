@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { onUnmounted, ref } from 'vue'
+import { ref } from 'vue'
 import type { Group, Item } from '@/lib/types'
+import { useLongPress } from '@/composables/useLongPress'
 import DropdownMenu from '@/components/DropdownMenu.vue'
 
 const props = defineProps<{ item: Item; groups: Group[]; groupLabel?: string | null; selecting?: boolean; selected?: boolean; readonly?: boolean }>()
@@ -12,28 +13,16 @@ const emit = defineEmits<{
   pick: [] // appui bref en mode sélection
 }>()
 
-// appui prolongé (spec 15) : annulé si le pointeur bouge (défilement) ou est relevé trop tôt
-const LONG_PRESS_MS = 500; const MOVE_TOLERANCE = 10
-let timer: ReturnType<typeof setTimeout> | null = null
-let origin = { x: 0, y: 0 }
-let fired = false // l'appui prolongé a eu lieu : le clic qui suit ne doit pas cocher l'article
-const cancel = () => { if (timer) { clearTimeout(timer); timer = null } }
-function onDown(e: PointerEvent) {
-  fired = false
-  if (props.selecting || editing.value || e.button !== 0 || (e.target as HTMLElement).closest('.dropdown')) return
-  origin = { x: e.clientX, y: e.clientY }
-  cancel()
-  timer = setTimeout(() => { timer = null; fired = true; navigator.vibrate?.(10); emit('select') }, LONG_PRESS_MS)
-}
-function onMove(e: PointerEvent) {
-  if (timer && Math.hypot(e.clientX - origin.x, e.clientY - origin.y) > MOVE_TOLERANCE) cancel()
-}
+// appui prolongé (spec 15) : démarre la sélection, sauf en sélection, en édition ou sur le menu
+const { onDown, onMove, cancel, consumeFired } = useLongPress(
+  () => emit('select'),
+  (e) => !props.selecting && !editing.value && !(e.target as HTMLElement).closest('.dropdown'),
+)
 function onClickCapture(e: MouseEvent) {
   if ((e.target as HTMLElement).closest('.dropdown, .edit-form')) return
-  if (fired) { fired = false; e.preventDefault(); e.stopPropagation(); return }
+  if (consumeFired()) { e.preventDefault(); e.stopPropagation(); return }
   if (props.selecting) { e.preventDefault(); e.stopPropagation(); emit('pick') }
 }
-onUnmounted(cancel)
 const editing = ref(false)
 const name = ref(''); const qty = ref(''); const groupId = ref('')
 function edit() { name.value = props.item.name; qty.value = props.item.quantity ?? ''; groupId.value = props.item.group_id ?? ''; editing.value = true }
