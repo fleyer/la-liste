@@ -25,6 +25,7 @@ Application web de liste de courses partagée.
 | 15 | [Sélection multiple](15-multi-select.md) | Appui prolongé, barre d'actions en bas (cocher, supprimer) |
 | 16 | [Étiquettes](16-tags.md) | Tags libres sur les articles, attribution à des personnes, filtre |
 | 17 | [Cocher un groupe depuis la recherche](17-search-check-group.md) | Propositions de groupes dans le champ de recherche, tout cocher / décocher |
+| 18 | [Cohérence pendant la synchro](18-state-resolution.md) | État confirmé + opérations en attente, plus de clignotement |
 
 ## Principes
 - Mobile first (usage en magasin), un seul écran principal par liste.
