@@ -85,3 +85,44 @@ test('la recherche fonctionne en vue dégroupée', async ({ page }) => {
   await page.getByTestId('omni').fill('pate')
   await expect(page.getByTestId('item')).toHaveCount(1)
 })
+
+test('recherche : cocher / décocher un groupe depuis les propositions', async ({ page }) => {
+  await setup(page)
+  await page.getByTestId('omni').fill('lasag')
+  const opt = page.getByTestId('group-check-option')
+  await expect(opt).toHaveCount(1)
+  await expect(opt).toContainText('Tout cocher « Lasagnes »')
+  await expect(opt).toContainText('0/1')
+  await expect(page.getByTestId('item')).toHaveCount(1)
+  await opt.click()
+  await expect(page.getByTestId('item')).toHaveClass(/checked/)
+  await expect(page.getByTestId('omni')).toHaveValue('lasag') // texte conservé
+  await page.getByTestId('omni').press('ArrowDown')
+  await expect(page.getByTestId('group-check-option')).toContainText('Tout décocher « Lasagnes »')
+  await page.getByTestId('omni').press('Enter')
+  await expect(page.getByTestId('item')).not.toHaveClass(/checked/)
+  await expect(page.getByTestId('item')).toHaveCount(1)
+})
+
+test('recherche : Entrée sans proposition active ne coche rien ; rien sans texte', async ({ page }) => {
+  await setup(page)
+  await page.getByTestId('omni').fill('lasag')
+  await page.getByTestId('omni').press('Enter') // comportement spec 12 : crée l'article « lasag », ne coche rien
+  await expect(page.getByTestId('stats')).toHaveText('3 à prendre sur 3')
+  await page.getByTestId('omni').fill('')
+  await expect(page.getByTestId('group-check-option')).toHaveCount(0)
+})
+
+test('recherche en vue « À acheter » : propositions de groupes seules, les articles passent dans « Pris »', async ({ page }) => {
+  await setup(page)
+  await page.getByTestId('filter-todo').click()
+  await page.getByTestId('omni').fill('lasag')
+  await expect(page.getByTestId('suggestion')).toHaveCount(0)
+  await expect(page.getByTestId('create-option')).toHaveCount(0)
+  await page.getByTestId('group-check-option').click()
+  await expect(page.getByTestId('taken').getByTestId('item')).toContainText('Pâtes')
+  await page.getByTestId('omni').press('ArrowDown')
+  await expect(page.getByTestId('group-check-option')).toContainText('Tout décocher')
+  await page.getByTestId('omni').press('Enter')
+  await expect(page.getByTestId('taken')).toHaveCount(0)
+})

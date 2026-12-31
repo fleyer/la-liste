@@ -166,8 +166,8 @@ function removeGroup(id: string, n: string) {
       <form class="omni" novalidate @submit.prevent="submit">
         <div class="row">
           <SuggestInput ref="nameInput" v-model="d.query" :suggestions="suggestions" :create-label="createLabel"
-            :placeholder="isAll ? 'Rechercher ou ajouter…' : 'Rechercher un article…'"
-            @pick="pickSuggestion" @create="openCreateForm" />
+            :group-actions="d.selecting ? [] : d.groupMatches" :placeholder="isAll ? 'Rechercher ou ajouter…' : 'Rechercher un article…'"
+            @pick="pickSuggestion" @create="openCreateForm" @group="(m) => d.checkGroup(m.group?.id ?? null, m.done !== m.total)" />
           <button v-if="isAll" type="button" class="primary icon-add" :aria-label="showOpts ? 'Ajouter' : 'Ajouter (quantité, groupe)'"
             :disabled="showOpts && !canCreate" data-testid="add-submit" @click="onPlus">{{ showOpts ? '✓' : '＋' }}</button>
         </div>

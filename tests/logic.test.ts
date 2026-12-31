@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildSections, counts, flattenSections, inviteLink, isAllDone, takenItems } from '@/lib/logic'
+import { buildSections, counts, flattenSections, inviteLink, isAllDone, matchGroups, takenItems } from '@/lib/logic'
 import type { Group, Item } from '@/lib/types'
 
 const g = (id: string, position = 0): Group => ({ id, list_id: 'l', name: id, position, created_at: '2024-01-0' + (position + 1) })
@@ -84,5 +84,26 @@ describe('takenItems', () => {
   })
   it('sans checked_at, retombe sur l\'ordre habituel', () => {
     expect(takenItems([at('bb', null), at('a', null)]).map((i) => i.id)).toEqual(['a', 'bb'])
+  })
+})
+
+describe('groupes et recherche (spec 17)', () => {
+  const groups = [{ ...g('Pâtes carbo', 1) }, { ...g('Lasagnes', 0) }, { ...g('Vide', 2) }]
+  const items = [mk('1', 'Lasagnes', true), mk('22', 'Lasagnes'), mk('333', 'Pâtes carbo'), mk('4444', null)]
+  it('matchGroups : accents, casse, ordre, compteurs, groupes vides exclus', () => {
+    expect(matchGroups(groups, items, 'LASAGNE').map((m) => [m.group?.id, m.done, m.total])).toEqual([['Lasagnes', 1, 2]])
+    expect(matchGroups(groups, items, 'pates').map((m) => m.group?.id)).toEqual(['Pâtes carbo'])
+    expect(matchGroups(groups, items, 'vide')).toEqual([])
+    expect(matchGroups(groups, items, '')).toEqual([])
+    expect(matchGroups(groups, items, 'div').map((m) => m.group)).toEqual([null])
+  })
+  it('matchGroups : plusieurs groupes, dans l\'ordre des groupes', () => {
+    expect(matchGroups(groups, items, 'a').map((m) => m.group?.id)).toEqual(['Lasagnes', 'Pâtes carbo'])
+  })
+  it('buildSections : le nom du groupe trouvé montre tous ses articles', () => {
+    const s = buildSections(groups, items, 'all', 'lasagne')
+    expect(s).toHaveLength(1)
+    expect(s[0].items.map((i) => i.id)).toEqual(['1', '22'])
+    expect(buildSections(groups, items, 'todo', 'lasagne')[0].items.map((i) => i.id)).toEqual(['22'])
   })
 })

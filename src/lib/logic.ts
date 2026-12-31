@@ -21,9 +21,11 @@ export function buildSections(groups: Group[], items: Item[], filter: Filter, qu
   const sections: Section[] = []
   const make = (group: Group | null, all: Item[]): Section => {
     const sorted = [...all].sort(byPos)
+    // le texte correspond au nom du groupe (spec 17) : tous ses articles sont montrés, même si leur nom ne correspond pas
+    const byGroup = !!q && normalize(group?.name ?? 'Divers').includes(q)
     return {
       group,
-      items: sorted.filter((i) => (filter !== 'todo' || !i.checked) && (!q || normalize(i.name).includes(q))),
+      items: sorted.filter((i) => (filter !== 'todo' || !i.checked) && (!q || byGroup || normalize(i.name).includes(q))),
       done: all.filter((i) => i.checked).length,
       total: all.length,
     }
@@ -40,11 +42,27 @@ export function buildSections(groups: Group[], items: Item[], filter: Filter, qu
   return sections.filter((s) => s.group !== null || s.total > 0)
 }
 
-/** Articles cochés (section « Pris »), filtrés par la recherche, du plus récemment coché au plus ancien. */
-export function takenItems(items: Item[], query = ''): Item[] {
+export interface GroupMatch { group: Group | null; done: number; total: number }
+
+/** Groupes non vides dont le nom correspond à la recherche (spec 17), dans l'ordre des groupes puis « Divers ». */
+export function matchGroups(groups: Group[], items: Item[], query: string): GroupMatch[] {
   const q = normalize(query)
+  if (!q) return []
+  const ids = new Set(groups.map((g) => g.id))
+  const make = (group: Group | null, all: Item[]): GroupMatch => ({ group, done: all.filter((i) => i.checked).length, total: all.length })
+  return [
+    ...[...groups].sort(byPos).map((g) => make(g, items.filter((i) => i.group_id === g.id))),
+    make(null, items.filter((i) => !i.group_id || !ids.has(i.group_id))),
+  ].filter((m) => m.total > 0 && normalize(m.group?.name ?? 'Divers').includes(q))
+}
+
+/** Articles cochés (section « Pris »), filtrés par la recherche, du plus récemment coché au plus ancien. */
+export function takenItems(items: Item[], query = '', groups: Group[] = []): Item[] {
+  const q = normalize(query)
+  const gname = (i: Item) => normalize(groups.find((g) => g.id === i.group_id)?.name ?? 'Divers')
   return items
-    .filter((i) => i.checked && (!q || normalize(i.name).includes(q)))
+    // le nom du groupe compte aussi (spec 17), comme dans buildSections
+    .filter((i) => i.checked && (!q || normalize(i.name).includes(q) || gname(i).includes(q)))
     .sort((a, b) => (b.checked_at ?? '').localeCompare(a.checked_at ?? '') || byPos(a, b))
 }
 
