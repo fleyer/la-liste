@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, onUnmounted, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useDismiss } from '@/composables/useDismiss'
+import { useSyncIndicator } from '@/composables/useSyncIndicator'
 import { useTheme } from '@/composables/useTheme'
 import { useAuth } from '@/stores/auth'
 import { useNetwork } from '@/stores/network'
@@ -19,20 +20,9 @@ const open = ref(false)
 const who = ref<HTMLElement | null>(null)
 watch(() => route.fullPath, () => { open.value = false })
 useDismiss(who, open)
-onUnmounted(() => { if (doneTimer) clearTimeout(doneTimer) })
 
 // synchronisation : le ☰ devient une icône qui tourne (bleu), puis reste un instant en vert une fois terminé, sans décaler la mise en page
-const sync = ref<'idle' | 'syncing' | 'done'>('idle')
-let doneTimer: ReturnType<typeof setTimeout> | null = null
-watch(() => network.online && (network.syncing || network.pending > 0), (active) => {
-  if (doneTimer) { clearTimeout(doneTimer); doneTimer = null }
-  if (active) sync.value = 'syncing'
-  else if (sync.value === 'syncing' && network.online && !network.pending) { // terminé (et non interrompu par une coupure)
-    sync.value = 'done'
-    doneTimer = setTimeout(() => { sync.value = 'idle'; doneTimer = null }, 1500)
-  } else sync.value = 'idle'
-})
-const syncLabel = () => (sync.value === 'syncing' ? 'Synchronisation…' : sync.value === 'done' ? 'Synchronisé' : '')
+const { sync, syncLabel } = useSyncIndicator()
 </script>
 
 <template>
@@ -52,7 +42,7 @@ const syncLabel = () => (sync.value === 'syncing' ? 'Synchronisation…' : sync.
           </svg>
           <template v-else>☰</template>
         </span>
-        <span class="sr-only" role="status">{{ syncLabel() }}</span>
+        <span class="sr-only" role="status">{{ syncLabel }}</span>
       </button>
       <div id="account-menu" class="account" :class="{ open }">
         <img v-if="auth.user.avatar_url" :src="auth.user.avatar_url" alt="" referrerpolicy="no-referrer" />
