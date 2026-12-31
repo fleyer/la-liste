@@ -166,7 +166,10 @@ export function createMemoryRepo(storage: Pick<Storage, 'getItem' | 'setItem'> =
   const guarded = Object.fromEntries(Object.entries(repo).map(([name, fn]) => [name, LOCAL.has(name) ? fn
     : (...args: unknown[]) => {
       if (offline || (typeof navigator !== 'undefined' && navigator.onLine === false)) return Promise.reject(new NetworkError())
-      return (fn as (...a: unknown[]) => unknown)(...args)
+      const result = (fn as (...a: unknown[]) => Promise<unknown>)(...args)
+      // latence simulée (e2e) : la réponse est figée au moment de la requête, puis retenue
+      const ms = Number(typeof localStorage === 'undefined' ? 0 : localStorage.getItem('mock-latency'))
+      return ms ? result.then((v) => new Promise((ok) => setTimeout(() => ok(v), ms))) : result
     }])) as unknown as Repo
   return Object.assign(guarded, { setOffline(v: boolean) { offline = v } })
 }

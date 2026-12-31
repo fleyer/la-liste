@@ -1,4 +1,4 @@
-import type { Group, Item, ListDetail } from './types'
+import type { Change, Group, Item, List, ListDetail } from './types'
 
 /** Modification en attente d'envoi. `opId` identifie l'opération (erreurs, dédoublonnage). */
 export type Op = { opId: string } & (
@@ -15,16 +15,6 @@ export type LocalOp = Op | { opId: string; type: 'renameList'; id: string; name:
 
 const itemIds = (op: Op): string[] =>
   op.type === 'addItem' || op.type === 'updateItem' ? [op.id] : op.type === 'setChecked' || op.type === 'deleteItems' ? op.ids : []
-
-/** Ids d'articles et de groupes concernés par des écritures en attente. */
-export function touchedIds(ops: Op[]): Set<string> {
-  const s = new Set<string>()
-  for (const op of ops) {
-    itemIds(op).forEach((i) => s.add(i))
-    if (op.type === 'addGroup' || op.type === 'renameGroup' || op.type === 'deleteGroup') s.add(op.id)
-  }
-  return s
-}
 
 const MERGEABLE = ['name', 'quantity', 'group_id'] as const
 
@@ -130,4 +120,15 @@ export function applyOp(d: ListDetail, op: LocalOp): ListDetail {
     case 'renameList':
       return d.list.id === op.id ? { ...d, list: { ...d.list, name: op.name } } : d
   }
+}
+
+/** Applique un événement temps réel à un instantané : la ligne reçue remplace (ou ajoute) celle de même id. */
+export function applyRemote(d: ListDetail, { table, type, row }: Change): ListDetail {
+  if (table === 'lists') return type !== 'DELETE' && row.id === d.list.id ? { ...d, list: row as unknown as List } : d
+  if (table !== 'items' && table !== 'groups') return d
+  const rows: { id: string }[] = d[table]
+  if (type === 'DELETE') return rows.some((r) => r.id === row.id) ? { ...d, [table]: rows.filter((r) => r.id !== row.id) } : d
+  if (row.list_id !== d.list.id) return d
+  const next = row as { id: string }
+  return { ...d, [table]: rows.some((r) => r.id === next.id) ? rows.map((r) => (r.id === next.id ? next : r)) : [...rows, next] }
 }

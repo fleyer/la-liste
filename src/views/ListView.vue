@@ -3,7 +3,6 @@ import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { repo } from '@/lib'
 import { debounce } from '@/lib/debounce'
-import type { Change } from '@/lib/types'
 import { useDetail } from '@/stores/detail'
 import { useNetwork } from '@/stores/network'
 import DropdownMenu from '@/components/DropdownMenu.vue'
@@ -53,11 +52,9 @@ const key = (g: { id: string } | null) => g?.id ?? 'none'
 let off: (() => void) | null = null
 // temps réel et retour de visibilité partagent le même regroupement : un seul rechargement s'ils coïncident
 const reload = debounce(() => { void d.load(props.id); void share.value?.loadMembers() })
-// une ligne modifiée est fusionnée dans le store ; sinon rechargement complet
-const onChange = (change?: Change) => { if (!change || !d.applyChange(change)) reload() }
 function start() {
   off?.(); reload.cancel(); d.reset(); void d.load(props.id); void d.loadHistory()
-  off = repo.subscribe(props.id, onChange)
+  off = repo.subscribe(props.id, reload) // les lignes modifiées arrivent par le store ; ici, seulement les relectures
 }
 // filet de sécurité : au retour sur l'onglet (pas au simple focus, qui se déclenche dès qu'on revient des outils de développement)
 const groupAllSelected = (s: { items: { id: string }[] }) => s.items.length > 0 && s.items.every((i) => d.selected.includes(i.id))
@@ -150,7 +147,7 @@ function removeGroup(id: string, n: string) {
           <button :disabled="!network.online" :title="network.online ? '' : 'Disponible en ligne'" data-testid="rename" @click="startRename">✏️ Renommer</button>
         </DropdownMenu>
       </div>
-      <SharePanel v-if="showShare" ref="share" :list="d.list" @close="showShare = false" @code-changed="(c) => d.list && (d.list = { ...d.list, invite_code: c })" />
+      <SharePanel v-if="showShare" ref="share" :list="d.list" @close="showShare = false" />
 
       <div class="filter-row">
       <div class="seg" role="group" aria-label="Affichage">

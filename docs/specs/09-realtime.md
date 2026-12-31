@@ -2,9 +2,9 @@
 
 ## Exigences
 - Dans la vue d'une liste, abonnement Supabase Realtime (`postgres_changes`) sur `items` et `groups` filtrés par `list_id`.
-- Les INSERT/UPDATE/DELETE sont fusionnés dans le store, ligne par ligne, rapprochés par `id` : aucune requête de relecture (dédoublonnage avec les mises à jour optimistes locales).
+- Les INSERT/UPDATE/DELETE sont fusionnés dans l'état confirmé (spec 18), ligne par ligne, rapprochés par `id` : aucune requête de relecture.
 - Les suppressions ne sont pas filtrables et ne portent que la clé primaire : elles sont reçues sans filtre et ignorées si l'`id` est inconnu.
-- Rechargement complet seulement si la fusion est impossible : changement de membres, chargement en cours, événement en erreur, reconnexion du websocket. La page d'accueil (compteurs) recharge toujours.
+- Rechargement complet seulement si la fusion est impossible : changement de membres, liste pas encore chargée, événement en erreur, reconnexion du websocket. La page d'accueil (compteurs) recharge toujours.
 - Limite connue : après deux clics très rapides sur la même case, l'écho du premier peut la faire clignoter avant celui du second.
 - Sur la page d'accueil, abonnement à `lists` / `list_members` pour rafraîchir.
 - Désabonnement propre au changement de route.

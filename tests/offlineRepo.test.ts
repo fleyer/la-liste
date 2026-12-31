@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { memoryKV, type KV } from '../src/lib/kv'
 import { net } from '../src/lib/network'
 import { createMemoryRepo, type MemoryRepo } from '../src/lib/memoryRepo'
+import type { Change } from '../src/lib/types'
 import { createOfflineRepo, type OfflineRepo } from '../src/lib/offlineRepo'
 
 let server: MemoryRepo; let kv: KV; let repo: OfflineRepo; let listId: string
@@ -119,20 +120,25 @@ describe('offlineRepo', () => {
     await expect(repo.fetchDetail('jamais-vue')).rejects.toThrow("n'a pas été chargée")
   })
 
-  it('un écho temps réel d\'une ligne en attente est ignoré', async () => {
-    const seen: unknown[] = []
+  it('un écho temps réel d\'une ligne en attente ne l\'écrase pas', async () => {
+    let reloads = 0
     let emit: (c?: unknown) => void = () => {}
     const fake = { ...server, subscribe: (_: string | null, cb: (c?: never) => void) => { emit = cb as typeof emit; return () => {} } }
     const r = createOfflineRepo(fake as typeof server, kv, { listen: false, retry: false })
     await r.getUser()
     const lait = await r.addItem(listId, 'Lait', null, null)
     goOffline()
-    r.subscribe(listId, (c) => seen.push(c))
+    r.subscribe(listId, () => reloads++)
+    const seen: boolean[] = []
+    r.watchDetail(listId, (d) => seen.push(d!.items[0].checked))
     await r.updateItem(lait.id, { checked: true })
-    emit({ table: 'items', type: 'UPDATE', row: { id: lait.id, list_id: listId } }) // écho d'une ligne en attente : ignoré
-    emit({ table: 'items', type: 'UPDATE', row: { id: 'autre', list_id: listId } })
+    emit({ table: 'items', type: 'UPDATE', row: { ...lait, name: 'Lait entier' } }) // écho antérieur à la coche
+    await vi.waitFor(() => expect(seen).toHaveLength(2))
+    expect(seen).toEqual([true, true])
+    expect((await r.fetchDetail(listId))!.items.map((i) => [i.name, i.checked])).toEqual([['Lait entier', true]])
+    expect(reloads).toBe(0) // ligne intégrée sans relecture
     emit() // rechargement demandé : transmis
-    expect(seen).toHaveLength(2)
+    expect(reloads).toBe(1)
     r.destroy()
   })
 
@@ -175,18 +181,17 @@ describe('offlineRepo', () => {
     r.destroy()
   })
 
-  it('en ligne : renvoie l\'instantané puis notifie les vues si le serveur a changé', async () => {
-    let reloads = 0
-    repo.subscribe(listId, (c) => { if (!c) reloads++ })
-    await server.addItem(listId, 'Ajouté ailleurs', null, null) // un autre appareil (le mock émet aussi un événement)
-    reloads = 0
+  it('en ligne : renvoie l\'instantané puis met à jour les vues si le serveur a changé', async () => {
+    let updates = 0
+    repo.watchDetail(listId, () => updates++)
+    await server.addItem(listId, 'Ajouté ailleurs', null, null) // un autre appareil
     const d = (await repo.fetchDetail(listId))!
     expect(d.items).toEqual([]) // instantané d'abord
     await repo.idle()
-    expect(reloads).toBe(1)
+    expect(updates).toBe(1)
     expect((await repo.fetchDetail(listId))!.items.map((i) => i.name)).toEqual(['Ajouté ailleurs'])
     await repo.idle()
-    expect(reloads).toBe(1) // plus de changement : pas de boucle de rechargement
+    expect(updates).toBe(1) // plus de changement : pas de boucle
   })
 
   it('après création d\'une liste, la liste d\'accueil est relue sur le réseau d\'abord', async () => {
@@ -233,5 +238,128 @@ describe('envoi différé (syncDelay)', () => {
     expect(net.pending).toBeGreaterThan(0)
     await vi.advanceTimersByTimeAsync(800) // t = 3,2 s > syncMaxWait
     expect(net.pending).toBe(0)
+  })
+})
+
+describe('action pendant une synchro (spec 18)', () => {
+  let r: OfflineRepo; let gate: Promise<void> | null; let release: () => void
+  let sendGate: Promise<void> | null; let releaseSend: () => void
+  let states: [string, boolean][][]; let emit: (c?: Change) => void
+  const hold = () => { gate = new Promise<void>((ok) => { release = ok }) }
+  const holdSend = () => { sendGate = new Promise<void>((ok) => { releaseSend = ok }) }
+  const tick = () => new Promise((ok) => setTimeout(ok, 10))
+  const open = () => { gate = null; release(); }
+  /** Serveur dont les lectures (figées au moment de la requête) et les écritures peuvent être retenues. */
+  const slow = () => ({ ...server,
+    async fetchDetail(id: string) { const v = await server.fetchDetail(id); if (gate) await gate; return v },
+    async fetchLists() { const v = await server.fetchLists(); if (gate) await gate; return v },
+    async updateItem(id: string, p: object) { if (sendGate) await sendGate; return server.updateItem(id, p) },
+    subscribe(_: string | null, cb: (c?: Change) => void) { emit = cb; return () => {} },
+  }) as typeof server
+  const names = (s: [string, boolean][]) => s.map(([n]) => n).sort()
+  const shown = async () => (await r.fetchDetail(listId))!.items.map((i): [string, boolean] => [i.name, i.checked])
+  async function start(syncDelay = 0) {
+    gate = null; sendGate = null; states = []
+    const lait = await server.addItem(listId, 'Lait', null, null)
+    r = createOfflineRepo(slow(), kv, { listen: false, retry: false, syncDelay })
+    await r.getUser()
+    await r.fetchDetail(listId); await r.idle()
+    r.watchDetail(listId, (d) => states.push(d!.items.map((i): [string, boolean] => [i.name, i.checked])))
+    r.subscribe(listId, () => {})
+    return lait
+  }
+  /** Ouvre la liste : relecture en cours, dont la réponse est déjà périmée. */
+  async function pull() { hold(); await r.fetchDetail(listId); await tick() }
+  const neverUnchecked = () => expect(states.map((s) => s.find(([n]) => n === 'Lait')![1])).not.toContain(false)
+  afterEach(async () => { await r.idle(); r.destroy() })
+
+  it('coche pendant une relecture, envoi différé : ne revient jamais en arrière', async () => {
+    const lait = await start(60_000); await pull()
+    await r.updateItem(lait.id, { checked: true })
+    open(); await r.idle()
+    expect(await shown()).toEqual([['Lait', true]])
+    neverUnchecked()
+    expect(net.pending).toBe(1) // la relecture n'a pas forcé l'envoi
+  })
+
+  it('envoi demandé pendant une relecture : affiché tout de suite, envoyé après', async () => {
+    const lait = await start(); await pull()
+    const done = r.updateItem(lait.id, { checked: true })
+    await tick()
+    expect(states.at(-1)).toEqual([['Lait', true]])
+    expect((await serverItems())[0].checked).toBe(false)
+    open(); await done; await r.idle()
+    expect((await serverItems())[0].checked).toBe(true)
+    neverUnchecked()
+  })
+
+  it('relecture demandée pendant un envoi : attend son acquittement', async () => {
+    const lait = await start()
+    holdSend()
+    const done = r.updateItem(lait.id, { checked: true }); await tick()
+    await r.fetchDetail(listId); await tick()
+    releaseSend(); await done; await r.idle()
+    expect(await shown()).toEqual([['Lait', true]])
+    neverUnchecked()
+  })
+
+  it('ajout et suppression conservés, changement d\'un autre membre reçu', async () => {
+    const lait = await start(); await pull()
+    await server.addItem(listId, 'Ailleurs', null, null) // absent de la réponse en cours
+    const done = [r.addItem(listId, 'Pain', null, null), r.deleteItems([lait.id])]
+    await tick()
+    expect(names(states.at(-1)!)).toEqual(['Pain'])
+    open(); await Promise.all(done); await r.idle()
+    await r.fetchDetail(listId); await r.idle()
+    expect(names(await shown())).toEqual(['Ailleurs', 'Pain'])
+    expect(states.every((s) => !names(s).includes('Lait'))).toBe(true)
+  })
+
+  it('événement temps réel reçu pendant une relecture : conservé', async () => {
+    await start(); await pull()
+    const pain = await server.addItem(listId, 'Pain', null, null)
+    emit({ table: 'items', type: 'INSERT', row: pain as unknown as Change['row'] })
+    await tick()
+    open(); await r.idle()
+    expect(names(states.at(-1)!)).toEqual(['Lait', 'Pain'])
+    expect(states.every((s) => names(s).includes('Pain'))).toBe(true)
+    await r.fetchDetail(listId)
+  })
+
+  it('deux actions simultanées : les deux présentes', async () => {
+    await start(60_000)
+    await Promise.all([r.addItem(listId, 'Pain', null, null), r.addItem(listId, 'Riz', null, null)])
+    expect(names(await shown())).toEqual(['Lait', 'Pain', 'Riz'])
+  })
+
+  it('erreur définitive : seule l\'écriture refusée est annulée', async () => {
+    const lait = await start(60_000)
+    await r.updateItem(lait.id, { checked: true })
+    await r.addItem(listId, '', null, 'groupe-inconnu')
+    await r.addItem('liste-inconnue', 'Fantôme', null, null)
+    await r.drain()
+    expect(net.failed).toBe(1)
+    expect(states.at(-1)![0]).toEqual(['Lait', true])
+    neverUnchecked()
+  })
+
+  it('accueil : les compteurs suivent les écritures en attente et ne reviennent pas en arrière', async () => {
+    const lait = await start(60_000)
+    await r.fetchLists(); await r.idle()
+    hold(); await r.fetchLists(); await tick()
+    await r.updateItem(lait.id, { checked: true })
+    expect((await r.fetchLists())[0].remaining).toBe(0)
+    open(); await r.idle()
+    expect((await r.fetchLists())[0].remaining).toBe(0)
+  })
+
+  it('file laissée par la session précédente : envoyée sans attendre une action', async () => {
+    const lait = await start(60_000)
+    await r.updateItem(lait.id, { checked: true })
+    r.destroy()
+    r = createOfflineRepo(server, kv, { listen: false, retry: false })
+    await r.getUser()
+    await vi.waitFor(() => expect(net.pending).toBe(0))
+    expect((await serverItems())[0].checked).toBe(true)
   })
 })

@@ -7,7 +7,7 @@ import { useAuth } from '@/stores/auth'
 import type { List, Member } from '@/lib/types'
 
 const props = defineProps<{ list: List }>()
-const emit = defineEmits<{ codeChanged: [code: string]; close: [] }>()
+const emit = defineEmits<{ close: [] }>()
 const auth = useAuth(); const router = useRouter()
 const members = ref<Member[]>([])
 const msg = ref(''); const err = ref('')
@@ -27,7 +27,7 @@ async function share() {
 }
 async function regenerate() {
   if (!confirm("Générer un nouveau lien ? L'ancien ne fonctionnera plus.")) return
-  try { emit('codeChanged', await repo.regenerateCode(props.list.id)); msg.value = 'Nouveau lien généré' }
+  try { await repo.regenerateCode(props.list.id); msg.value = 'Nouveau lien généré' }
   catch (e) { err.value = (e as Error).message }
 }
 async function kick(m: Member) {

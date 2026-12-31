@@ -36,7 +36,7 @@ Complète la spec 11 : la coquille de l'app est déjà disponible hors ligne (se
 ## Resynchronisation
 1. Retour en ligne (événement `online`, requête réussie, ou page redevenue visible) → rejouer l'outbox.
 2. Une fois l'outbox vide → rechargement complet de la vue courante et de l'accueil (mécanisme existant de la spec 09), puis reprise de l'abonnement Realtime.
-3. Les événements Realtime reçus pendant le rejeu de l'outbox sont ignorés pour les lignes ayant une écriture en attente (évite qu'un écho écrase l'état local avant l'envoi).
+3. Les événements Realtime sont intégrés à l'état confirmé ; les écritures en attente restent affichées par-dessus (spec 18).
 
 ### Conflits
 - Stratégie **dernier écrivain gagne**, par article : un `updateItem` hors ligne remplace la valeur serveur au rejeu.
@@ -52,7 +52,7 @@ Complète la spec 11 : la coquille de l'app est déjà disponible hors ligne (se
 
 ## Mock / tests
 - Le dépôt en mémoire (`memoryRepo`) expose un interrupteur `setOffline(boolean)` qui fait échouer les appels avec une erreur réseau typée (`NetworkError`), pour tester la logique sans vrai réseau.
-- La file d'attente est une couche **au-dessus** de l'interface `Repo` (décorateur `offlineRepo(repo)`), de sorte que les stores restent inchangés.
+- La file d'attente est une couche **au-dessus** de l'interface `Repo` (décorateur `offlineRepo(repo)`), de sorte que les stores ignorent le réseau. L'état affiché est calculé par cette couche (spec 18).
 
 ## Critères d'acceptation
 - Tests unitaires : compactage de l'outbox ; rejeu dans l'ordre ; arrêt sur erreur réseau puis reprise ; abandon sur erreur définitive ; instantané lu/écrit par utilisateur ; purge à la déconnexion.

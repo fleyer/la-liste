@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { applyOp, compact, touchedIds, type Op } from '../src/lib/outbox'
+import { applyOp, compact, type Op } from '../src/lib/outbox'
 import type { ListDetail } from '../src/lib/types'
 
 let n = 0
@@ -51,13 +51,6 @@ describe('compact', () => {
     compact(input)
     expect(input).toHaveLength(2)
     expect(input[0]).toMatchObject({ patch: { checked: true } })
-  })
-})
-
-describe('touchedIds', () => {
-  it('liste les articles et groupes concernés', () => {
-    expect([...touchedIds([add('a'), checked(['b', 'c']), { opId: 'x', type: 'renameGroup', id: 'g', name: 'N' }])].sort())
-      .toEqual(['a', 'b', 'c', 'g'])
   })
 })
 
