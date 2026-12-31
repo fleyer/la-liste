@@ -134,10 +134,11 @@ function removeGroup(id: string, n: string) {
 
 <template>
   <main class="page" :class="{ 'has-selection-bar': d.selecting }">
-    <RouterLink to="/">← Listes</RouterLink>
+    <RouterLink v-if="d.notFound || !d.list" to="/">← Listes</RouterLink>
     <p v-if="d.notFound" data-testid="not-found">Liste introuvable ou accès refusé.</p>
     <template v-else-if="d.list">
       <div class="title-row">
+        <RouterLink to="/" class="back">← Listes</RouterLink>
         <h1 v-if="!renaming" data-testid="list-title">{{ d.list.name }}</h1>
         <form v-else class="row grow" @submit.prevent="saveRename">
           <input v-model="title" aria-label="Nom de la liste" data-testid="rename-input" />
