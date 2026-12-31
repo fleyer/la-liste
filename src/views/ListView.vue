@@ -7,10 +7,11 @@ import { debounce } from '@/lib/debounce'
 import { useDetail } from '@/stores/detail'
 import { useNetwork } from '@/stores/network'
 import DropdownMenu from '@/components/DropdownMenu.vue'
+import GroupPicker from '@/components/GroupPicker.vue'
 import ItemRow from '@/components/ItemRow.vue'
 import SharePanel from '@/components/SharePanel.vue'
 import SuggestInput from '@/components/SuggestInput.vue'
-import { normalize, type Suggestion } from '@/lib/logic'
+import type { Suggestion } from '@/lib/logic'
 
 const props = defineProps<{ id: string }>()
 const d = useDetail()
@@ -36,7 +37,7 @@ async function createItem(name: string, quantity: string) {
 const pickSuggestion = (s: Suggestion) => createItem(s.name, qty.value || s.quantity || '')
 const submit = () => { if (canCreate.value) void createItem(text.value, qty.value) }
 // ＋ ouvre la ligne d'options (quantité, groupe) ; une fois ouverte, il devient ✓ et ajoute l'article
-const showOpts = ref(false); const editingQty = ref(false); const editingGroup = ref(false)
+const showOpts = ref(false); const editingQty = ref(false)
 const qtyInput = ref<HTMLInputElement | null>(null)
 // « ＋ Créer … » : ouvre le formulaire complet (tags quantité / groupe) au lieu d'ajouter tout de suite
 function openCreateForm() { showOpts.value = true }
@@ -78,43 +79,6 @@ watch(() => props.id, start)
 
 function startRename() { title.value = d.list?.name ?? ''; renaming.value = true }
 async function saveRename() { await d.rename(title.value); renaming.value = false }
-const groupInput = ref<InstanceType<typeof SuggestInput> | null>(null)
-const groupQuery = ref('')
-const DIVERS = 'Divers'
-const groupSuggestions = computed<Suggestion[]>(() => {
-  const q = normalize(groupQuery.value)
-  return [DIVERS, ...d.groups.map((g) => g.name)].filter((n) => !q || normalize(n).includes(q)).map((name) => ({ name, quantity: null }))
-})
-const groupCreateLabel = computed(() => {
-  const n = groupQuery.value.trim()
-  if (!n || [DIVERS, ...d.groups.map((g) => g.name)].some((x) => normalize(x) === normalize(n))) return null
-  return `Créer le groupe « ${n} »`
-})
-async function editGroup() {
-  groupQuery.value = ''; editingGroup.value = true
-  await nextTick(); groupInput.value?.focus()
-}
-function pickGroup(name: string) {
-  targetGroup.value = d.groups.find((g) => g.name === name)?.id ?? ''
-  editingGroup.value = false; nameInput.value?.focus()
-}
-/** Crée le groupe saisi, puis le sélectionne comme cible des prochains articles. */
-async function createGroupFromQuery() {
-  const g = await d.addGroup(groupQuery.value)
-  if (g) { targetGroup.value = g.id; editingGroup.value = false; nameInput.value?.focus() }
-}
-// Entrée sans suggestion surlignée : nom exact → on le choisit ; sinon on crée (n'ajoute jamais l'article)
-function onGroupEnter(e: KeyboardEvent) {
-  if (e.defaultPrevented) return // une suggestion surlignée vient d'être choisie
-  e.preventDefault() // jamais d'envoi du formulaire d'article
-  const exact = groupSuggestions.value.find((s) => normalize(s.name) === normalize(groupQuery.value))
-  if (exact) pickGroup(exact.name)
-  else if (groupCreateLabel.value) void createGroupFromQuery()
-}
-// le champ se referme quand le focus le quitte (les clics sur les suggestions ne le font pas : mousedown.prevent)
-function onGroupFocusOut(e: FocusEvent) {
-  if (!(e.currentTarget as HTMLElement).contains(e.relatedTarget as Node | null)) editingGroup.value = false
-}
 async function addInGroup(groupId: string | null) {
   await d.addItem(inName.value, null, groupId); inName.value = ''
 }
@@ -175,13 +139,7 @@ function removeGroup(id: string, n: string) {
             @keydown.enter.prevent="editingQty = false" @keydown.esc.stop="editingQty = false" @blur="editingQty = false" />
           <button v-else type="button" class="chip" :class="{ empty: !qty }" aria-label="Modifier la quantité" data-testid="qty-tag" @click="editQty">
             <span class="chip-k">Qté</span> {{ qty || '—' }}</button>
-          <div v-if="editingGroup" class="group-search" @focusout="onGroupFocusOut" @keydown.enter="onGroupEnter" @keydown.esc.stop="editingGroup = false">
-            <SuggestInput ref="groupInput" v-model="groupQuery" :suggestions="groupSuggestions" :create-label="groupCreateLabel"
-              placeholder="Chercher un groupe…" aria-label="Groupe de l'article à ajouter" testid="target-group"
-              @pick="(s) => pickGroup(s.name)" @create="createGroupFromQuery" />
-          </div>
-          <button v-else type="button" class="chip" aria-label="Modifier le groupe" data-testid="group-tag" @click="editGroup">
-            <span class="chip-k">Groupe</span> {{ d.groupName(target || null) || 'Divers' }}</button>
+          <GroupPicker :model-value="target" @update:model-value="targetGroup = $event" @done="nameInput?.focus()" />
           <span class="grow" />
           <button type="button" aria-label="Fermer les options" data-testid="add-options-close" @click="showOpts = false">✕</button>
         </div>
